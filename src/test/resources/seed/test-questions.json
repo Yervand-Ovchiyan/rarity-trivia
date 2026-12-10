@@ -1,0 +1,79 @@
+{
+  "notice": "Starting counts generated for this game. Not real survey results.",
+  "questions": [
+    {
+      "id": "test-north-america",
+      "category": "Test",
+      "text": "Name a country in North America.",
+      "answers": [
+        { "name": "United States", "aliases": ["usa", "us", "united states of america"], "count": 100 },
+        { "name": "Canada", "aliases": [], "count": 50 },
+        { "name": "Mexico", "aliases": [], "count": 25 },
+        { "name": "Cuba", "aliases": [], "count": 15 },
+        { "name": "Jamaica", "aliases": [], "count": 6 },
+        { "name": "Panama", "aliases": [], "count": 3 },
+        { "name": "Belize", "aliases": [], "count": 1 },
+        { "name": "Barbados", "aliases": [], "count": 0 }
+      ]
+    },
+    {
+      "id": "test-africa",
+      "category": "Test",
+      "text": "Name a country in Africa.",
+      "answers": [
+        { "name": "Nigeria", "aliases": [], "count": 100 },
+        { "name": "Egypt", "aliases": [], "count": 50 },
+        { "name": "Kenya", "aliases": [], "count": 25 },
+        { "name": "Ghana", "aliases": [], "count": 15 },
+        { "name": "Côte d'Ivoire", "aliases": ["ivory coast"], "count": 6 },
+        { "name": "São Tomé and Príncipe", "aliases": ["sao tome"], "count": 3 },
+        { "name": "Eswatini", "aliases": ["swaziland"], "count": 1 },
+        { "name": "Comoros", "aliases": [], "count": 0 }
+      ]
+    },
+    {
+      "id": "test-element",
+      "category": "Test",
+      "text": "Name a chemical element.",
+      "answers": [
+        { "name": "Oxygen", "aliases": [], "count": 100 },
+        { "name": "Hydrogen", "aliases": [], "count": 50 },
+        { "name": "Carbon", "aliases": [], "count": 25 },
+        { "name": "Neon", "aliases": [], "count": 15 },
+        { "name": "Sulfur", "aliases": ["sulphur"], "count": 6 },
+        { "name": "Bismuth", "aliases": [], "count": 3 },
+        { "name": "Thulium", "aliases": [], "count": 1 },
+        { "name": "Oganesson", "aliases": [], "count": 0 }
+      ]
+    },
+    {
+      "id": "test-planet",
+      "category": "Test",
+      "text": "Name a planet in our solar system.",
+      "answers": [
+        { "name": "Earth", "aliases": [], "count": 100 },
+        { "name": "Mars", "aliases": [], "count": 50 },
+        { "name": "Jupiter", "aliases": [], "count": 25 },
+        { "name": "Saturn", "aliases": [], "count": 15 },
+        { "name": "Venus", "aliases": [], "count": 6 },
+        { "name": "Mercury", "aliases": [], "count": 3 },
+        { "name": "Uranus", "aliases": [], "count": 1 },
+        { "name": "Neptune", "aliases": [], "count": 0 }
+      ]
+    },
+    {
+      "id": "test-rainbow",
+      "category": "Test",
+      "text": "Name a color of the rainbow.",
+      "answers": [
+        { "name": "Red", "aliases": [], "count": 100 },
+        { "name": "Blue", "aliases": [], "count": 50 },
+        { "name": "Green", "aliases": [], "count": 25 },
+        { "name": "Yellow", "aliases": [], "count": 15 },
+        { "name": "Orange", "aliases": [], "count": 6 },
+        { "name": "Violet", "aliases": ["purple"], "count": 3 },
+        { "name": "Indigo", "aliases": [], "count": 1 }
+      ]
+    }
+  ]
+}
