@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    # In memory H2, so every test run starts with an empty database.
+    url: jdbc:h2:mem:howrare-test;DB_CLOSE_DELAY=-1
+  h2:
+    console:
+      enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
