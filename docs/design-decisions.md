@@ -88,6 +88,7 @@ Rules:
 * Counts are tuned so every question has at least 2 answers in each tier (see section 6), and at least 2 answers with count 0.
 * No two answers in the same question may clean up to the same text, and no alias may clash with another answer's name or alias.
 * The notice text appears in the JSON and in the page footer. The counts must never be described as real survey data anywhere (page, README, docs, video notes).
+* The starting counts were generated once with a script that applies a Zipf curve with an offset to each answer list in rough popularity order, sets the least popular answers to 0, and keeps every percent at least 0.2 away from a tier cutoff. The script is not part of the app and is not in the repo.
 
 Loading: on startup, if the question table is empty, the app loads the seed file into H2. If it already has data, the app does nothing, so counts keep growing between runs.
 
@@ -289,6 +290,8 @@ Acceptance tests (`src/test/java/com/ovchiyan/raritytrivia/acceptance/`): start 
 Unit tests (`src/test/java/com/ovchiyan/raritytrivia/unit/`): version 1 targets `GameService` public methods. Version 2 adds one test class per pattern class. A seed data test checks the rules in section 5.
 
 The clock is a test configuration with a clock the test can move forward. The random source is fixed in tests.
+
+Test data reset: valid answers change counts, and the in memory database lives for the whole test run. A test support class in src/test/java/com/ovchiyan/raritytrivia/support/ (outside the acceptance folder) resets the database to the test seed. Every acceptance test and every GameService unit test calls it before each test. Its class name and public method stay the same in version 2, so the frozen acceptance tests keep compiling.
 
 ## 17. Docs in the repo
 
