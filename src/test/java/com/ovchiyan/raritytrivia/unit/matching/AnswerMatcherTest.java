@@ -47,6 +47,21 @@ class AnswerMatcherTest {
     }
 
     @Test
+    void matchFindsANameTypedWithCapitals() {
+        assertThat(matchedName(TestSeed.PLANET, "MARS")).isEqualTo("Mars");
+    }
+
+    @Test
+    void matchFindsNothingForTextThatIsEmptyAfterCleanup() {
+        assertThat(answerMatcher.match(TestSeed.AFRICA, "?!")).isEmpty();
+    }
+
+    @Test
+    void cleanGivesEmptyTextForPunctuationOnly() {
+        assertThat(answerMatcher.clean(" ?! ")).isEmpty();
+    }
+
+    @Test
     void matchFindsNothingForAWrongAnswer() {
         assertThat(answerMatcher.match(TestSeed.AFRICA, "France")).isEmpty();
     }

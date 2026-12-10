@@ -7,7 +7,7 @@ import com.ovchiyan.raritytrivia.persistence.AnswerOption;
 /**
  * Pattern: Chain of Responsibility (request).
  * What travels down the chain: the question, the text so far, and the match once one is found.
- * Why: each link reads and returns this one small object, so links do not depend on each other.
+ * Why: each link reads and returns this one small object, and it tells the chain when to stop.
  */
 public record AnswerCheck(String questionId, String text, AnswerOption match) {
 
@@ -31,5 +31,10 @@ public record AnswerCheck(String questionId, String text, AnswerOption match) {
 
     public Optional<AnswerOption> matchFound() {
         return Optional.ofNullable(match);
+    }
+
+    /** True when a link found a match, or when nothing is left to clean or match. */
+    public boolean isFinished() {
+        return match != null || text.isEmpty();
     }
 }

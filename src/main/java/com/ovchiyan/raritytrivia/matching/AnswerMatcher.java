@@ -10,7 +10,7 @@ import com.ovchiyan.raritytrivia.persistence.AnswerOptionRepository;
 
 /**
  * Pattern: Chain of Responsibility (client).
- * Builds the two chains, cleanup only and cleanup plus match, and runs text through them.
+ * Builds the two chains, cleanup only and cleanup plus name and alias match, and runs text through them.
  * Why: the link order lives in one place, so GameService and SeedLoader only ask for a result.
  */
 @Component
@@ -27,7 +27,8 @@ public class AnswerMatcher {
         this.matchChain = new TrimSpacesHandler();
         matchChain.then(new LowercaseHandler())
                 .then(new AccentsAndPunctuationHandler())
-                .then(new AliasMatchHandler(answerOptionRepository, aliasRepository));
+                .then(new NameMatchHandler(answerOptionRepository))
+                .then(new AliasMatchHandler(aliasRepository));
     }
 
     /** Runs the cleanup links only. The seed loader uses this for stored names and aliases. */

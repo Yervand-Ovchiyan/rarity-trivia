@@ -11,7 +11,6 @@ import com.ovchiyan.raritytrivia.matching.AliasMatchHandler;
 import com.ovchiyan.raritytrivia.matching.AnswerCheck;
 import com.ovchiyan.raritytrivia.persistence.AliasRepository;
 import com.ovchiyan.raritytrivia.persistence.AnswerOption;
-import com.ovchiyan.raritytrivia.persistence.AnswerOptionRepository;
 import com.ovchiyan.raritytrivia.support.ServiceTest;
 import com.ovchiyan.raritytrivia.support.TestSeed;
 
@@ -25,16 +24,13 @@ import com.ovchiyan.raritytrivia.support.TestSeed;
 class AliasMatchHandlerTest {
 
     @Autowired
-    private AnswerOptionRepository answerOptionRepository;
-
-    @Autowired
     private AliasRepository aliasRepository;
 
     private AliasMatchHandler handler;
 
     @BeforeEach
     void createHandler() {
-        handler = new AliasMatchHandler(answerOptionRepository, aliasRepository);
+        handler = new AliasMatchHandler(aliasRepository);
     }
 
     private String matchedName(String questionId, String cleanedText) {
@@ -45,28 +41,28 @@ class AliasMatchHandlerTest {
     }
 
     @Test
-    void matchesACleanedName() {
-        assertThat(matchedName(TestSeed.NORTH_AMERICA, "united states")).isEqualTo("United States");
-    }
-
-    @Test
-    void matchesACleanedAlias() {
+    void matchesACleanedAliasToItsAnswer() {
         assertThat(matchedName(TestSeed.NORTH_AMERICA, "usa")).isEqualTo("United States");
     }
 
     @Test
-    void matchesAnAccentedNameStoredInItsCleanedForm() {
-        assertThat(matchedName(TestSeed.AFRICA, "cote d ivoire")).isEqualTo("Côte d'Ivoire");
+    void matchesAnOldNameStoredAsAnAlias() {
+        assertThat(matchedName(TestSeed.AFRICA, "swaziland")).isEqualTo("Eswatini");
+    }
+
+    @Test
+    void doesNotLookUpNamesBecauseThatIsTheNameLinksJob() {
+        assertThat(matchedName(TestSeed.NORTH_AMERICA, "united states")).isNull();
     }
 
     @Test
     void findsNoMatchForTextThatIsNotCleaned() {
-        assertThat(matchedName(TestSeed.NORTH_AMERICA, "United States")).isNull();
+        assertThat(matchedName(TestSeed.NORTH_AMERICA, "USA")).isNull();
     }
 
     @Test
-    void findsNoMatchForAnAnswerToADifferentQuestion() {
-        assertThat(matchedName(TestSeed.PLANET, "nigeria")).isNull();
+    void findsNoMatchForAnAliasOfADifferentQuestion() {
+        assertThat(matchedName(TestSeed.PLANET, "usa")).isNull();
     }
 
     @Test

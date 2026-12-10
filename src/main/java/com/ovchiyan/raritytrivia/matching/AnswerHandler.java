@@ -2,8 +2,8 @@ package com.ovchiyan.raritytrivia.matching;
 
 /**
  * Pattern: Chain of Responsibility (handler).
- * One link in the answer chain. It does its own step, then passes the result to the next link.
- * Why: each cleanup step has one job, and steps can be added or reordered without touching the others.
+ * One link in the answer chain. A link either handles the request and stops the chain, or passes it on.
+ * Why: each step has one job, and steps can be added or reordered without touching the others.
  */
 public abstract class AnswerHandler {
 
@@ -15,10 +15,13 @@ public abstract class AnswerHandler {
         return nextHandler;
     }
 
-    /** Runs this step and every step after it. */
+    /** Runs this step, then passes the result on unless it is finished or this is the last link. */
     public final AnswerCheck handle(AnswerCheck check) {
         AnswerCheck result = process(check);
-        return next == null ? result : next.handle(result);
+        if (result.isFinished() || next == null) {
+            return result;
+        }
+        return next.handle(result);
     }
 
     protected abstract AnswerCheck process(AnswerCheck check);

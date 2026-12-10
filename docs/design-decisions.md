@@ -46,7 +46,9 @@ Cleanup runs in this order. Each step has one job.
 1. Trim spaces at both ends and collapse repeated inner spaces to one space.
 2. Lowercase.
 3. Remove accent marks (so "Côte d'Ivoire" becomes "cote d'ivoire") and replace punctuation with spaces, then collapse spaces again.
-4. Look up the cleaned text against the cleaned names and cleaned aliases of that question's valid answers.
+4. Look up the cleaned text against the cleaned names. If there is no match, look it up against the cleaned aliases.
+
+The chain stops as soon as a link finds a match, or when the cleaned text is empty.
 
 The same cleanup (steps 1 to 3) is applied to every stored name and alias when the seed data loads, so both sides are compared in the same form.
 

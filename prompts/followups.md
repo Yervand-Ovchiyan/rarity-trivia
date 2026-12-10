@@ -19,3 +19,16 @@ Instruction: Planner answer after prompt 04. Doc updates only, no code changes. 
 2. In docs/design-decisions.md section 13, after the sentence about GameService public method signatures, add: "Exception: the static cleanText helper is a version 1 detail. Version 1 tests must not call it directly. They test cleanup through submitAnswer. In version 2 it moves into the cleanup chain, and SeedLoader uses the chain links instead."
 
 Result: Added the tier rounding rule to section 6 and the cleanText exception to section 13 of docs/design-decisions.md, with no code changes.
+
+## 2026-12-10 during 06-refactor-matching-and-rarity.md
+Instruction: Planner answer after prompt 06. Make the chain a true Chain of Responsibility. Behavior must not change. Log this in prompts/followups.md, then commit and push.
+
+1. Split AliasMatchHandler into two links: NameMatchHandler (looks up the cleaned names) and AliasMatchHandler (looks up the cleaned aliases). The match chain becomes Trim, Lowercase, AccentsAndPunctuation, NameMatch, AliasMatch.
+2. Change AnswerHandler.handle so the chain stops early: after a link runs, if the check has a match, or its text is empty, return it without calling the next link. Add a short method on AnswerCheck for this, for example isFinished().
+3. Update the pattern header Javadoc on the changed classes. The AnswerHandler header should say that a link either handles the request and stops the chain, or passes it on.
+4. Unit tests: a name match stops the chain before AliasMatchHandler runs, an alias match works when no name matches, empty text after cleanup stops the chain with no match, and the existing link tests still pass.
+5. In docs/design-decisions.md section 4, change the cleanup list so step 4 is "Look up the cleaned text against the cleaned names. If there is no match, look it up against the cleaned aliases." and add: "The chain stops as soon as a link finds a match, or when the cleaned text is empty."
+
+Done when: git diff --stat v1 -- 'src/test/java/*acceptance*' prints nothing, and ./mvnw verify passes.
+
+Result: Split the match link into NameMatchHandler and AliasMatchHandler, made the chain stop at a match or at empty text with AnswerCheck.isFinished(), added the unit tests, and updated section 4, with no change in behavior.

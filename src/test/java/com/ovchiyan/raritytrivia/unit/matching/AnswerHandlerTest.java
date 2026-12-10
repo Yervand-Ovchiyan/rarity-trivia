@@ -38,10 +38,59 @@ class AnswerHandlerTest {
     }
 
     @Test
+    void emptyTextAfterCleanupStopsTheChainWithNoMatch() {
+        CountingHandler last = new CountingHandler();
+        AnswerHandler chain = new TrimSpacesHandler();
+        chain.then(new LowercaseHandler())
+                .then(new AccentsAndPunctuationHandler())
+                .then(last);
+
+        AnswerCheck result = chain.handle(AnswerCheck.forQuestion("test-planet", " ?!. "));
+
+        assertThat(result.text()).isEmpty();
+        assertThat(result.matchFound()).isEmpty();
+        assertThat(last.calls).isZero();
+    }
+
+    @Test
+    void theChainStopsAtTheFirstLinkThatLeavesNoText() {
+        CountingHandler second = new CountingHandler();
+        AnswerHandler chain = new TrimSpacesHandler();
+        chain.then(second);
+
+        chain.handle(AnswerCheck.forText("   "));
+
+        assertThat(second.calls).isZero();
+    }
+
+    @Test
+    void theChainKeepsGoingWhileThereIsTextAndNoMatch() {
+        CountingHandler second = new CountingHandler();
+        AnswerHandler chain = new TrimSpacesHandler();
+        chain.then(second);
+
+        chain.handle(AnswerCheck.forText(" mars "));
+
+        assertThat(second.calls).isEqualTo(1);
+    }
+
+    @Test
     void aChainWithNoMatchLinkFindsNoMatch() {
         AnswerHandler chain = new TrimSpacesHandler();
         chain.then(new LowercaseHandler());
 
         assertThat(chain.handle(AnswerCheck.forQuestion("test-planet", "Mars")).matchFound()).isEmpty();
+    }
+
+    /** A link that changes nothing and counts how often it runs. */
+    private static class CountingHandler extends AnswerHandler {
+
+        private int calls;
+
+        @Override
+        protected AnswerCheck process(AnswerCheck check) {
+            calls++;
+            return check;
+        }
     }
 }
