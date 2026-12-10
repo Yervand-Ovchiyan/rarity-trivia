@@ -1,0 +1,83 @@
+@startuml
+!pragma layout smetana
+title Version 2 classes, part 1: facade, session, state, builder, observer
+
+skinparam classAttributeIconSize 0
+hide empty members
+
+class GameController
+class GameService <<Facade>> {
+  +getCategories() : List<String>
+  +createGame(category, mode) : GameSession
+  +startGame(gameId) : GameSession
+  +submitAnswer(gameId, typed) : AnswerResult
+  +getGame(gameId) : GameSession
+}
+
+class GameSessionBuilder <<Builder>> {
+  +category(category) : GameSessionBuilder
+  +mode(mode) : GameSessionBuilder
+  +questionCount(count) : GameSessionBuilder
+  +questions(questions) : GameSessionBuilder
+  +scoreRule(scoreRule) : GameSessionBuilder
+  +clock(clock) : GameSessionBuilder
+  +build() : GameSession
+}
+
+class GameSession <<Context>> {
+  -state : GameState
+  +start()
+  +answer(scoring) : AnswerResult
+  +changeState(newState)
+  +sendCurrentQuestion()
+  +addAnswer(answer)
+  +moveToNextQuestion()
+  +hasMoreQuestions() : boolean
+  +addPoints(points)
+  +extendStreak()
+  +resetStreak()
+  +getStatus() : GameStatus
+}
+
+package game.state {
+  interface GameState <<State>> {
+    +status() : GameStatus
+    +hasCurrentQuestion() : boolean
+    +start(session)
+    +answer(session, scoring) : AnswerResult
+  }
+  class NotStartedState <<ConcreteState>>
+  class InProgressState <<ConcreteState>>
+  class FinishedState <<ConcreteState>>
+}
+
+package events {
+  class AnswerPublisher <<Subject>> {
+    +publish(event)
+  }
+  class AnswerSubmittedEvent <<record>>
+  interface AnswerListener <<Observer>> {
+    +onAnswerSubmitted(event)
+  }
+  class CountUpdater <<ConcreteObserver>>
+  class ScoreTracker <<ConcreteObserver>>
+  class StreakTracker <<ConcreteObserver>>
+}
+
+GameController --> GameService
+GameService ..> GameSessionBuilder : creates
+GameSessionBuilder ..> GameSession : builds
+GameService --> "*" GameSession : keeps in memory
+GameSession --> GameState
+GameState <|.. NotStartedState
+GameState <|.. InProgressState
+GameState <|.. FinishedState
+GameService --> AnswerPublisher
+AnswerPublisher --> "*" AnswerListener
+AnswerPublisher ..> AnswerSubmittedEvent
+AnswerListener <|.. CountUpdater
+AnswerListener <|.. ScoreTracker
+AnswerListener <|.. StreakTracker
+ScoreTracker ..> GameSession : addPoints
+StreakTracker ..> GameSession : extendStreak, resetStreak
+@enduml

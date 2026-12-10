@@ -37,3 +37,8 @@ Result: Split the match link into NameMatchHandler and AliasMatchHandler, made t
 Instruction: Planner answer: save everything between the two lines below as prompts/08b-ui-polish.md, then do that prompt. Log this in prompts/followups.md. Commit the prompt file with the rest of this step. (The prompt text itself is saved as prompts/08b-ui-polish.md.)
 
 Result: Saved the prompt, copied the frontend-design skill, rebuilt the page with a rarity meter, status line, mode rules, bonus chips, and a rarest answer line, saved four screenshots, and updated section 11, with no change to Java code.
+
+## 2026-12-10 during 09-final-docs.md
+Instruction: Planner answer before prompt 09: save everything between the two lines below as prompts/README.md, word for word. Log this in prompts/followups.md. Include it in the prompt 09 commit, and link it from the README "Docs" list. Then do prompts/09-final-docs.md. (The saved text is in prompts/README.md.)
+
+Result: Saved prompts/README.md word for word and linked it from the README "Docs" list.

@@ -1,0 +1,14 @@
+@startuml
+!pragma layout smetana
+title Game session states (game.state package)
+
+[*] --> NotStartedState : createGame
+NotStartedState --> InProgressState : start / send question 1
+InProgressState --> InProgressState : answer / questions left, send the next one
+InProgressState --> FinishedState : answer to the last question
+FinishedState --> [*]
+
+NotStartedState : answer is not allowed (409)
+InProgressState : start is not allowed (409)
+FinishedState : start and answer are not allowed (409)
+@enduml

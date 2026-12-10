@@ -1,0 +1,88 @@
+@startuml
+!pragma layout smetana
+title Version 2 classes, part 2: matching chain, rarity strategies, scoring decorators, factory
+
+skinparam classAttributeIconSize 0
+hide empty members
+
+class GameService <<Facade>>
+
+package matching {
+  class AnswerMatcher {
+    +clean(text) : String
+    +match(questionId, typed) : Optional<AnswerOption>
+  }
+  abstract class AnswerHandler <<Handler>> {
+    -next : AnswerHandler
+    +then(nextHandler) : AnswerHandler
+    +handle(check) : AnswerCheck
+    #{abstract} process(check) : AnswerCheck
+  }
+  class AnswerCheck <<record>> {
+    +isFinished() : boolean
+  }
+  class TrimSpacesHandler <<ConcreteHandler>>
+  class LowercaseHandler <<ConcreteHandler>>
+  class AccentsAndPunctuationHandler <<ConcreteHandler>>
+  class NameMatchHandler <<ConcreteHandler>>
+  class AliasMatchHandler <<ConcreteHandler>>
+}
+
+package rarity {
+  interface RarityStrategy <<Strategy>> {
+    +percent(answerCount, totalCount) : double
+  }
+  class ShareOfAnswersRarity <<ConcreteStrategy>>
+  interface TierStrategy <<Strategy>> {
+    +tierFor(rarityPercent) : TierScore
+  }
+  class FixedCutoffTiers <<ConcreteStrategy>>
+  class TierScore <<record>>
+}
+
+package scoring {
+  class ScoringFactory <<Factory>> {
+    +forMode(mode) : ScoreRule
+  }
+  interface ScoreRule <<Component>> {
+    +score(input) : Score
+  }
+  class BaseScore <<ConcreteComponent>>
+  abstract class ScoreDecorator <<Decorator>> {
+    -inner : ScoreRule
+    +score(input) : Score
+    #{abstract} addBonus(score, input) : Score
+  }
+  class StreakBonus <<ConcreteDecorator>>
+  class SpeedBonus <<ConcreteDecorator>>
+  class ScoreInput <<record>>
+  class Score <<record>>
+}
+
+GameService --> AnswerMatcher
+GameService --> RarityStrategy
+GameService --> TierStrategy
+GameService --> ScoringFactory
+
+AnswerMatcher --> AnswerHandler : first link
+AnswerHandler --> AnswerHandler : next
+AnswerHandler ..> AnswerCheck
+AnswerHandler <|-- TrimSpacesHandler
+AnswerHandler <|-- LowercaseHandler
+AnswerHandler <|-- AccentsAndPunctuationHandler
+AnswerHandler <|-- NameMatchHandler
+AnswerHandler <|-- AliasMatchHandler
+
+RarityStrategy <|.. ShareOfAnswersRarity
+TierStrategy <|.. FixedCutoffTiers
+TierStrategy ..> TierScore
+
+ScoringFactory ..> ScoreRule : builds
+ScoreRule <|.. BaseScore
+ScoreRule <|.. ScoreDecorator
+ScoreDecorator o--> ScoreRule : inner
+ScoreDecorator <|-- StreakBonus
+ScoreDecorator <|-- SpeedBonus
+ScoreRule ..> ScoreInput
+ScoreRule ..> Score
+@enduml

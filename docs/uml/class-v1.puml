@@ -1,0 +1,99 @@
+@startuml
+!pragma layout smetana
+title Version 1 classes (tag v1)
+
+skinparam classAttributeIconSize 0
+hide empty members
+
+package web {
+  class GameController {
+    +options() : OptionsResponse
+    +createGame(request) : ResponseEntity
+    +startGame(gameId) : GameStartedResponse
+    +submitAnswer(gameId, request) : AnswerResultResponse
+    +getGame(gameId) : GameSummaryResponse
+  }
+  class ApiExceptionHandler
+}
+
+package game {
+  class GameService {
+    -sessions : Map<String, GameSession>
+    +getCategories() : List<String>
+    +createGame(category, mode) : GameSession
+    +startGame(gameId) : GameSession
+    +submitAnswer(gameId, typed) : AnswerResult
+    +getGame(gameId) : GameSession
+    +{static} cleanText(text) : String
+  }
+  note right of GameService
+    submitAnswer is one long method:
+    status checks with if statements,
+    cleanup, lookup, rarity, tier switch,
+    mode switch for bonuses, count,
+    total, and streak updates inline.
+  end note
+  class GameSession {
+    -status : GameStatus
+    -currentIndex : int
+    -questionSentAt : Instant
+    -totalScore : int
+    -streak : int
+    ~addAnswer(answer)
+    ~addPoints(points)
+    ~moveToNextQuestion()
+    ~setStatus(status)
+    ~setQuestionSentAt(time)
+    ~setStreak(streak)
+  }
+  enum GameStatus {
+    NOT_STARTED
+    IN_PROGRESS
+    FINISHED
+  }
+  enum GameMode {
+    CLASSIC
+    STREAK
+    SPEED
+    COMBO
+  }
+  enum Tier {
+    COMMON
+    UNCOMMON
+    RARE
+    LEGENDARY
+  }
+  class AnswerResult <<record>>
+  class Bonus <<record>>
+}
+
+package persistence {
+  class Question <<Entity>>
+  class AnswerOption <<Entity>> {
+    +incrementCount()
+  }
+  class Alias <<Entity>>
+  interface QuestionRepository
+  interface AnswerOptionRepository
+  interface AliasRepository
+  class SeedLoader
+}
+
+GameController --> GameService
+GameService --> GameSession : keeps in memory
+GameService --> QuestionRepository
+GameService --> AnswerOptionRepository
+GameService --> AliasRepository
+GameSession --> GameStatus
+GameSession --> GameMode
+GameSession --> "5" Question
+GameSession --> "*" AnswerResult
+AnswerResult --> Tier
+AnswerResult --> "*" Bonus
+Question *-- "*" AnswerOption
+AnswerOption *-- "*" Alias
+SeedLoader --> QuestionRepository
+SeedLoader ..> GameService : cleanText
+Tier -[hidden]down- QuestionRepository
+GameStatus -[hidden]down- Question
+@enduml

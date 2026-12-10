@@ -1,0 +1,30 @@
+@startuml
+!pragma layout smetana
+title Version 2 packages and their dependencies
+
+folder "web" as web
+folder "game" as game
+folder "game.state" as gstate
+folder "matching" as matching
+folder "rarity" as rarity
+folder "scoring" as scoring
+folder "events" as events
+folder "persistence" as persistence
+
+web --> game
+web --> persistence
+game --> gstate
+game --> matching
+game --> rarity
+game --> scoring
+game --> events
+game --> persistence
+gstate --> game : GameSession
+events --> game : GameSession, Tier
+events --> persistence
+scoring --> game : Tier, Bonus, GameMode
+scoring --> rarity
+rarity --> game : Tier
+matching --> persistence
+persistence --> matching : SeedLoader cleans names
+@enduml

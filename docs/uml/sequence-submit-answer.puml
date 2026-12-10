@@ -1,0 +1,58 @@
+@startuml
+title Submitting one answer, from request to response
+
+actor Player
+participant "Page\n(app.js)" as Page
+participant GameController
+participant "GameService\n(facade)" as GameService
+participant GameSession
+participant InProgressState
+participant AnswerMatcher
+participant AnswerOptionRepository
+participant "RarityStrategy\nTierStrategy" as Rarity
+participant "ScoreRule\n(decorators)" as ScoreRule
+participant AnswerPublisher
+participant "CountUpdater\nScoreTracker\nStreakTracker" as Listeners
+
+Player -> Page : types an answer, presses Enter
+Page -> GameController : POST /api/games/{id}/answers {"answer": "..."}
+GameController -> GameService : submitAnswer(gameId, typed)
+note right of GameService : a transaction starts
+GameService -> GameSession : answer(scoring)
+GameSession -> InProgressState : answer(session, scoring)
+InProgressState -> GameService : scoring.get(), which runs scoreAnswer
+GameService -> GameSession : timeSinceQuestionSent()
+GameService -> AnswerMatcher : match(questionId, typed)
+note right of AnswerMatcher
+  chain: TrimSpaces, Lowercase,
+  AccentsAndPunctuation, NameMatch, AliasMatch
+end note
+AnswerMatcher --> GameService : matched answer, or empty
+GameService -> AnswerOptionRepository : sumCountsByQuestionId(questionId)
+AnswerOptionRepository --> GameService : total count
+GameService -> Rarity : percent(answerCount, totalCount)
+GameService -> Rarity : tierFor(rarityPercent)
+Rarity --> GameService : tier and base points
+GameService -> ScoreRule : score(ScoreInput)
+ScoreRule --> GameService : Score (base, bonuses, points)
+GameService -> AnswerPublisher : publish(AnswerSubmittedEvent)
+AnswerPublisher -> Listeners : onAnswerSubmitted(event), in @Order
+note right of Listeners
+  1. count + 1 if valid
+  2. total score + points
+  3. streak extended or reset
+end note
+GameService --> InProgressState : AnswerResult
+InProgressState -> GameSession : addAnswer, moveToNextQuestion
+alt more questions
+  InProgressState -> GameSession : sendCurrentQuestion()
+else last question
+  InProgressState -> GameSession : changeState(FinishedState)
+end
+GameSession --> GameService : AnswerResult
+note right of GameService : the transaction commits, the new count is saved
+GameService --> GameController : AnswerResult
+GameController -> GameService : getGame(gameId)
+GameController --> Page : 200 JSON (AnswerResultResponse)
+Page --> Player : meter, tier, points
+@enduml
