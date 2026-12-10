@@ -108,6 +108,8 @@ Rarity percent = (count of the matched answer ÷ total count of all answers to t
 
 The tier cutoffs live in one place so they can change without touching game flow.
 
+The tier is decided from the rarity percent after it is rounded to 1 decimal place (HALF_UP), so the percent shown and the tier always agree.
+
 ## 7. Scoring, bonuses, modes
 
 Bonuses only apply to valid answers. A score of 0 stays 0.
@@ -221,7 +223,7 @@ com.ovchiyan.raritytrivia
   persistence    entities, repositories, seed loader
 ```
 
-`GameService` stays in the `game` package in both versions, and its public method signatures do not change in version 2. That way the version 1 unit tests keep compiling and passing after the refactor.
+`GameService` stays in the `game` package in both versions, and its public method signatures do not change in version 2. That way the version 1 unit tests keep compiling and passing after the refactor. Exception: the static cleanText helper is a version 1 detail. Version 1 tests must not call it directly. They test cleanup through submitAnswer. In version 2 it moves into the cleanup chain, and SeedLoader uses the chain links instead.
 
 Version 2 package layout:
 
