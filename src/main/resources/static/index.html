@@ -7,8 +7,69 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<main>
     <h1>How Rare?</h1>
-    <p>How Rare? is under construction.</p>
-    <script src="app.js"></script>
+    <p class="tagline">Name something only a few people would think of. Rare answers score more.</p>
+
+    <p id="error" class="error" hidden></p>
+
+    <!-- Setup view: pick a category and a mode -->
+    <section id="setup-view" class="card">
+        <h2>New game</h2>
+        <label for="category">Category</label>
+        <select id="category"></select>
+
+        <label for="mode">Mode</label>
+        <select id="mode"></select>
+        <p id="mode-help" class="hint"></p>
+
+        <button id="start-button" type="button">Start</button>
+    </section>
+
+    <!-- Question view: one question and the answer box -->
+    <section id="question-view" class="card" hidden>
+        <div class="question-header">
+            <span id="question-number"></span>
+            <span id="countdown" class="countdown" hidden></span>
+        </div>
+        <h2 id="question-text"></h2>
+        <form id="answer-form">
+            <label for="answer" class="visually-hidden">Your answer</label>
+            <input id="answer" type="text" autocomplete="off" maxlength="200" placeholder="Type your answer">
+            <button id="submit-button" type="submit">Submit</button>
+        </form>
+    </section>
+
+    <!-- Result view: the rarity bar, the tier, and the points -->
+    <section id="result-view" class="card" hidden>
+        <p id="result-answer" class="result-answer"></p>
+        <div id="rarity" class="rarity">
+            <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
+            <p id="rarity-text" class="hint"></p>
+        </div>
+        <p id="tier" class="tier"></p>
+        <ul id="points-list" class="points-list"></ul>
+        <p id="running-total" class="total"></p>
+        <p id="timer-note" class="hint" hidden>The 10 seconds for the next question have already started.</p>
+        <button id="next-button" type="button">Next</button>
+    </section>
+
+    <!-- End view: total score and every answer -->
+    <section id="end-view" class="card" hidden>
+        <h2>Game over</h2>
+        <p id="final-score" class="final-score"></p>
+        <table>
+            <thead>
+            <tr><th>#</th><th>Question</th><th>Your answer</th><th>Tier</th><th>Points</th></tr>
+            </thead>
+            <tbody id="answer-rows"></tbody>
+        </table>
+        <button id="play-again-button" type="button">Play again</button>
+    </section>
+</main>
+
+<footer>Starting counts generated for this game. Not real survey results.</footer>
+
+<script src="app.js"></script>
 </body>
 </html>

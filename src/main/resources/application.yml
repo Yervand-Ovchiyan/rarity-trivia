@@ -18,3 +18,7 @@ spring:
       # Hibernate creates or updates the tables from the entity classes.
       ddl-auto: update
     open-in-view: false
+
+how-rare:
+  # Loaded into the database on startup, but only when the question table is empty.
+  seed-file: classpath:seed/questions.json

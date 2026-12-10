@@ -8,3 +8,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+
+how-rare:
+  # Five small questions in the "Test" category, with counts chosen to hit every tier.
+  seed-file: classpath:seed/test-questions.json
