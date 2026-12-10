@@ -2,8 +2,6 @@ package com.ovchiyan.raritytrivia.support;
 
 import java.util.Random;
 
-import org.springframework.boot.DefaultApplicationArguments;
-
 import com.ovchiyan.raritytrivia.persistence.AliasRepository;
 import com.ovchiyan.raritytrivia.persistence.AnswerOptionRepository;
 import com.ovchiyan.raritytrivia.persistence.QuestionRepository;
@@ -43,7 +41,7 @@ public class TestDataReset {
         aliasRepository.deleteAllInBatch();
         answerOptionRepository.deleteAllInBatch();
         questionRepository.deleteAllInBatch();
-        seedLoader.run(new DefaultApplicationArguments());
+        seedLoader.load();
 
         clock.reset();
         random.setSeed(TestGameConfig.RANDOM_SEED);

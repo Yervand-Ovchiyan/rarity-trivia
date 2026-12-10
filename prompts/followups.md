@@ -42,3 +42,8 @@ Result: Saved the prompt, copied the frontend-design skill, rebuilt the page wit
 Instruction: Planner answer before prompt 09: save everything between the two lines below as prompts/README.md, word for word. Log this in prompts/followups.md. Include it in the prompt 09 commit, and link it from the README "Docs" list. Then do prompts/09-final-docs.md. (The saved text is in prompts/README.md.)
 
 Result: Saved prompts/README.md word for word and linked it from the README "Docs" list.
+
+## 2026-12-10 during 10-review.md
+Instruction: Planner answer before prompt 10: in docs/design-patterns.md, change row 7 so the Pattern column reads "Factory (simple factory)", and add one sentence to its "Why it fits" cell: "It is a simple factory: one class with one method that picks which objects to build, not the Factory Method or Abstract Factory pattern from the Gang of Four book." Also change the Javadoc header in ScoringFactory.java to "Pattern: Factory (simple factory)." Log this in prompts/followups.md and include it in the prompt 10 commit. Then do prompts/10-review.md.
+
+Result: Renamed row 7 to "Factory (simple factory)" with the new sentence, changed the ScoringFactory header, and used the same name in section 14 of design-decisions.md.

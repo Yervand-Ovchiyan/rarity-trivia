@@ -255,12 +255,12 @@ These seven are counted. Each must be easy to point at in version 2.
 | # | Pattern | Where | Why it fits |
 |---|---|---|---|
 | 1 | Strategy | `rarity` package: one strategy computes the raw percent, another maps percent to tier | rarity math and tier cutoffs can change without touching game flow |
-| 2 | Chain of Responsibility | `matching` package: trim, lowercase, accents and punctuation, alias match | each cleanup step has one job, and steps can be added or reordered |
+| 2 | Chain of Responsibility | `matching` package: trim, lowercase, accents and punctuation, name match, alias match | each cleanup step has one job, and steps can be added or reordered |
 | 3 | Observer | `events` package: one answer submitted event, three listeners | the game does not need to know who reacts to an answer |
 | 4 | State | `game.state` package: NotStarted, InProgress, Finished | each state decides what is allowed, replacing if statements |
 | 5 | Builder | `GameSessionBuilder` | a session has many options and must be valid when built |
 | 6 | Decorator | `scoring` package: StreakBonus and SpeedBonus wrap BaseScore | bonuses stack without changing the base score code |
-| 7 | Factory | `ScoringFactory` (or `GameModeFactory`) | turns a mode name into the right scoring stack |
+| 7 | Factory (simple factory) | `ScoringFactory` | turns a mode name into the right scoring stack |
 
 Backup eighth pattern: Facade. `GameService` fronts the matcher, rarity, scoring, sessions, and listeners. The controller only calls the facade.
 

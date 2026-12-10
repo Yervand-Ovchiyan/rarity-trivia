@@ -58,7 +58,7 @@ Hibernate creates the tables from the entity classes. Game sessions are not stor
 
 ### How it is seeded
 
-`SeedLoader` runs when the app starts. If the `questions` table is empty, it reads `src/main/resources/seed/questions.json` and saves 18 questions with their answers, starting counts, and aliases. If the table already has questions, it does nothing, so the counts players built up are kept.
+`SeedLoader` runs when the app starts, after all the beans exist and before the web server takes requests. That way no request can see empty tables. If the `questions` table is empty, it reads `src/main/resources/seed/questions.json` and saves 18 questions with their answers, starting counts, and aliases. If the table already has questions, it does nothing, so the counts players built up are kept.
 
 Names and aliases go through the same cleanup links as typed answers (`AnswerMatcher.clean`) before they are saved. That way the lookup compares both sides in the same form.
 

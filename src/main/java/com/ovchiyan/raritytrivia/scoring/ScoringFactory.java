@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import com.ovchiyan.raritytrivia.game.GameMode;
 
 /**
- * Pattern: Factory (factory).
+ * Pattern: Factory (simple factory).
  * Turns a game mode into its scoring stack: the base score with the mode's bonuses wrapped around it.
  * Why: the mode to bonus table lives in this one switch, so GameService never checks the mode.
  */

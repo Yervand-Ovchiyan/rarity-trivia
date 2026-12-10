@@ -67,11 +67,11 @@ All 31 acceptance tests pass on both tags. They start the full app and call the 
 | | Version 1 | Version 2 |
 |---|---|---|
 | Main source files | 29 | 61 |
-| Main source lines | 1019 | 1829 |
+| Main source lines | 1019 | 1838 |
 | `GameService.java` lines | 230 | 146 |
 | Test files | 23 | 49 |
 
-Version 2 has 810 more lines of main code. Most of it is the new small classes, their pattern headers, and their interfaces. The code that runs for one answer did not grow much. It is split into more files, and each file does one thing.
+Version 2 has 819 more lines of main code. Most of it is the new small classes, their pattern headers, and their interfaces. The code that runs for one answer did not grow much. It is split into more files, and each file does one thing.
 
 ## Version 1 line counts
 
@@ -114,7 +114,7 @@ File paths are relative to `src/main/java/com/ovchiyan/raritytrivia/`.
 
 ## Version 2 line counts
 
-These numbers were taken at tag `v2` with `git ls-files 'src/main/java/*.java' | xargs wc -l`. They count main source files only, not tests.
+These numbers were taken at tag `v2` with `git ls-files 'src/main/java/*.java' | xargs wc -l`. They count main source files only, not tests. One fix from the final review came after the tag: `SeedLoader` now loads the seed before the web server starts, and its long method is split in two. That took `persistence/SeedLoader.java` from 82 to 91 lines, and the table shows the number after the fix.
 
 | File | Lines |
 |---|---|
@@ -155,7 +155,7 @@ These numbers were taken at tag `v2` with `git ls-files 'src/main/java/*.java' |
 | `persistence/AnswerOptionRepository.java` | 16 |
 | `persistence/Question.java` | 59 |
 | `persistence/QuestionRepository.java` | 16 |
-| `persistence/SeedLoader.java` | 82 |
+| `persistence/SeedLoader.java` | 91 |
 | `rarity/FixedCutoffTiers.java` | 35 |
 | `rarity/RarityStrategy.java` | 12 |
 | `rarity/ShareOfAnswersRarity.java` | 26 |
@@ -179,6 +179,6 @@ These numbers were taken at tag `v2` with `git ls-files 'src/main/java/*.java' |
 | `web/GameSummaryResponse.java` | 40 |
 | `web/OptionsResponse.java` | 9 |
 | `web/QuestionResponse.java` | 18 |
-| Total | 1829 |
+| Total | 1838 |
 
 File paths are relative to `src/main/java/com/ovchiyan/raritytrivia/`.
