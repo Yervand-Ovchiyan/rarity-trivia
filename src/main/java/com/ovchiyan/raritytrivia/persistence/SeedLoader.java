@@ -14,7 +14,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
-import com.ovchiyan.raritytrivia.game.GameService;
+import com.ovchiyan.raritytrivia.matching.AnswerMatcher;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -33,12 +33,14 @@ public class SeedLoader implements ApplicationRunner {
     record SeedAnswer(String name, List<String> aliases, int count) {}
 
     private final QuestionRepository questionRepository;
+    private final AnswerMatcher answerMatcher;
     private final JsonMapper jsonMapper;
     private final Resource seedFile;
 
-    public SeedLoader(QuestionRepository questionRepository, JsonMapper jsonMapper,
+    public SeedLoader(QuestionRepository questionRepository, AnswerMatcher answerMatcher, JsonMapper jsonMapper,
             @Value("${how-rare.seed-file}") Resource seedFile) {
         this.questionRepository = questionRepository;
+        this.answerMatcher = answerMatcher;
         this.jsonMapper = jsonMapper;
         this.seedFile = seedFile;
     }
@@ -56,11 +58,12 @@ public class SeedLoader implements ApplicationRunner {
         for (SeedQuestion seedQuestion : seed.questions()) {
             Question question = new Question(seedQuestion.id(), seedQuestion.category(), seedQuestion.text());
             for (SeedAnswer seedAnswer : seedQuestion.answers()) {
-                // Names and aliases are stored cleaned too, so lookup compares both sides in the same form.
+                // Names and aliases go through the same cleanup links as typed answers,
+                // so the lookup compares both sides in the same form.
                 AnswerOption answer = question.addAnswer(
-                        seedAnswer.name(), GameService.cleanText(seedAnswer.name()), seedAnswer.count());
+                        seedAnswer.name(), answerMatcher.clean(seedAnswer.name()), seedAnswer.count());
                 for (String alias : seedAnswer.aliases()) {
-                    answer.addAlias(alias, GameService.cleanText(alias));
+                    answer.addAlias(alias, answerMatcher.clean(alias));
                 }
             }
             questions.add(question);

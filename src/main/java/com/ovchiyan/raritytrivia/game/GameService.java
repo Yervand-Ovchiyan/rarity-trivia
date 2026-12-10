@@ -1,15 +1,11 @@
 package com.ovchiyan.raritytrivia.game;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -18,16 +14,19 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.ovchiyan.raritytrivia.persistence.Alias;
+import com.ovchiyan.raritytrivia.matching.AnswerMatcher;
 import com.ovchiyan.raritytrivia.persistence.AnswerOption;
 import com.ovchiyan.raritytrivia.persistence.AnswerOptionRepository;
-import com.ovchiyan.raritytrivia.persistence.AliasRepository;
 import com.ovchiyan.raritytrivia.persistence.Question;
 import com.ovchiyan.raritytrivia.persistence.QuestionRepository;
+import com.ovchiyan.raritytrivia.rarity.RarityStrategy;
+import com.ovchiyan.raritytrivia.rarity.TierScore;
+import com.ovchiyan.raritytrivia.rarity.TierStrategy;
 
 /**
- * All the game rules: creating and starting games, cleaning and matching
- * answers, rarity, tiers, points, bonuses, and the updates after each answer.
+ * The game rules: creating and starting games, points, bonuses, and the updates
+ * after each answer. Answer matching is in the matching package, and rarity and
+ * tiers are in the rarity package.
  */
 @Service
 public class GameService {
@@ -40,7 +39,9 @@ public class GameService {
 
     private final QuestionRepository questionRepository;
     private final AnswerOptionRepository answerOptionRepository;
-    private final AliasRepository aliasRepository;
+    private final AnswerMatcher answerMatcher;
+    private final RarityStrategy rarityStrategy;
+    private final TierStrategy tierStrategy;
     private final Clock clock;
     private final Random random;
 
@@ -48,10 +49,13 @@ public class GameService {
     private final Map<String, GameSession> sessions = new ConcurrentHashMap<>();
 
     public GameService(QuestionRepository questionRepository, AnswerOptionRepository answerOptionRepository,
-            AliasRepository aliasRepository, Clock clock, Random random) {
+            AnswerMatcher answerMatcher, RarityStrategy rarityStrategy, TierStrategy tierStrategy, Clock clock,
+            Random random) {
         this.questionRepository = questionRepository;
         this.answerOptionRepository = answerOptionRepository;
-        this.aliasRepository = aliasRepository;
+        this.answerMatcher = answerMatcher;
+        this.rarityStrategy = rarityStrategy;
+        this.tierStrategy = tierStrategy;
         this.clock = clock;
         this.random = random;
     }
@@ -113,12 +117,8 @@ public class GameService {
         Instant answeredAt = clock.instant();
         Question question = session.getCurrentQuestion();
 
-        // Step 1: clean the typed text, then look for a matching name, then a matching alias.
-        String cleaned = cleanText(typed);
-        AnswerOption match = answerOptionRepository.findByQuestionIdAndCleanedName(question.getId(), cleaned)
-                .or(() -> aliasRepository.findByAnswerOptionQuestionIdAndCleanedText(question.getId(), cleaned)
-                        .map(Alias::getAnswerOption))
-                .orElse(null);
+        // Step 1: the matching chain cleans the typed text and looks it up.
+        AnswerOption match = answerMatcher.match(question.getId(), typed).orElse(null);
 
         Double rarityPercent = null;
         Tier tier = null;
@@ -127,32 +127,15 @@ public class GameService {
         List<Bonus> bonuses = new ArrayList<>();
 
         if (match != null) {
-            // Step 2: rarity and tier, using the counts from before this answer.
+            // Step 2: rarity, tier, and base points, using the counts from before this answer.
             long total = answerOptionRepository.sumCountsByQuestionId(question.getId());
-            rarityPercent = total == 0 ? 0.0 : BigDecimal.valueOf(match.getAnswerCount() * 100L)
-                    .divide(BigDecimal.valueOf(total), 1, RoundingMode.HALF_UP)
-                    .doubleValue();
-
-            if (rarityPercent >= 15) {
-                tier = Tier.COMMON;
-            } else if (rarityPercent >= 5) {
-                tier = Tier.UNCOMMON;
-            } else if (rarityPercent >= 1) {
-                tier = Tier.RARE;
-            } else {
-                tier = Tier.LEGENDARY;
-            }
-
-            // Step 3: base points for the tier.
-            basePoints = switch (tier) {
-                case COMMON -> 10;
-                case UNCOMMON -> 25;
-                case RARE -> 50;
-                case LEGENDARY -> 100;
-            };
+            rarityPercent = rarityStrategy.percent(match.getAnswerCount(), total);
+            TierScore tierScore = tierStrategy.tierFor(rarityPercent);
+            tier = tierScore.tier();
+            basePoints = tierScore.basePoints();
             points = basePoints;
 
-            // Step 4: bonuses for the mode, in order: streak first, then speed.
+            // Step 3: bonuses for the mode, in order: streak first, then speed.
             boolean streakBonusOn = switch (session.getMode()) {
                 case STREAK, COMBO -> true;
                 case CLASSIC, SPEED -> false;
@@ -179,7 +162,7 @@ public class GameService {
             }
         }
 
-        // Step 5: the updates after scoring: the count, the total, and the streak.
+        // Step 4: the updates after scoring: the count, the total, and the streak.
         if (match != null) {
             match.incrementCount();
         }
@@ -195,7 +178,7 @@ public class GameService {
                 points, session.getTotalScore());
         session.addAnswer(result);
 
-        // Step 6: send the next question, or finish after the last one.
+        // Step 5: send the next question, or finish after the last one.
         session.moveToNextQuestion();
         if (session.getCurrentIndex() >= session.getQuestionCount()) {
             session.setStatus(GameStatus.FINISHED);
@@ -213,18 +196,5 @@ public class GameService {
             throw new GameNotFoundException(gameId);
         }
         return session;
-    }
-
-    /**
-     * Answer cleanup, section 4 steps 1 to 3: trim and collapse spaces, lowercase,
-     * remove accent marks, and replace punctuation with spaces.
-     * The seed loader uses it too, so stored names and typed answers match.
-     */
-    public static String cleanText(String text) {
-        String result = text.trim().replaceAll("\\s+", " ");
-        result = result.toLowerCase(Locale.ROOT);
-        result = Normalizer.normalize(result, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        result = result.replaceAll("[^\\p{L}\\p{N} ]", " ");
-        return result.trim().replaceAll("\\s+", " ");
     }
 }
