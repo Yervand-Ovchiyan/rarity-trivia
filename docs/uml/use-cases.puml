@@ -1,0 +1,34 @@
+@startuml
+!pragma layout smetana
+title How Rare? use cases
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #F5F5F5
+  BorderColor #555555
+}
+
+actor Player
+
+rectangle "How Rare? (Spring Boot app)" {
+  usecase "UC1 Choose category and mode" as UC1
+  usecase "UC2 Start a game" as UC2
+  usecase "UC3 Answer a question" as UC3
+  usecase "UC4 See the rarity result" as UC4
+  usecase "UC5 Finish and see the total" as UC5
+  usecase "UC6 Try an action the\ngame state does not allow" as UC6
+}
+
+Player --> UC1
+Player --> UC2
+Player --> UC3
+Player --> UC5
+Player --> UC6
+
+UC3 ..> UC4 : <<include>>
+UC5 ..> UC3 : <<extend>>\nafter the fifth answer
+UC6 ..> UC2 : <<extend>>\nstart not allowed
+UC6 ..> UC3 : <<extend>>\nanswer not allowed
+
+@enduml
