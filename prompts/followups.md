@@ -47,3 +47,8 @@ Result: Saved prompts/README.md word for word and linked it from the README "Doc
 Instruction: Planner answer before prompt 10: in docs/design-patterns.md, change row 7 so the Pattern column reads "Factory (simple factory)", and add one sentence to its "Why it fits" cell: "It is a simple factory: one class with one method that picks which objects to build, not the Factory Method or Abstract Factory pattern from the Gang of Four book." Also change the Javadoc header in ScoringFactory.java to "Pattern: Factory (simple factory)." Log this in prompts/followups.md and include it in the prompt 10 commit. Then do prompts/10-review.md.
 
 Result: Renamed row 7 to "Factory (simple factory)" with the new sentence, changed the ScoringFactory header, and used the same name in section 14 of design-decisions.md.
+
+## 2026-12-10 after 10-review.md
+Instruction: Yes, tag v2.1
+
+Result: Tagged commit f93b4ee, the final review with the seed loading fix, as v2.1 and pushed the tag, leaving v1 and v2 where they were.
