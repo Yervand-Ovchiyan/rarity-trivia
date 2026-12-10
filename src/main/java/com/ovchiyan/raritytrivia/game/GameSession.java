@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.ovchiyan.raritytrivia.persistence.Question;
+import com.ovchiyan.raritytrivia.scoring.ScoreRule;
 
 /**
  * One game in progress. Sessions live in memory only. GameService changes
@@ -17,6 +18,7 @@ public class GameSession {
     private final String category;
     private final GameMode mode;
     private final List<Question> questions;
+    private final ScoreRule scoreRule;
     private final List<AnswerResult> answers = new ArrayList<>();
 
     private GameStatus status = GameStatus.NOT_STARTED;
@@ -25,11 +27,12 @@ public class GameSession {
     private int totalScore;
     private int streak;
 
-    public GameSession(String id, String category, GameMode mode, List<Question> questions) {
+    public GameSession(String id, String category, GameMode mode, List<Question> questions, ScoreRule scoreRule) {
         this.id = id;
         this.category = category;
         this.mode = mode;
         this.questions = List.copyOf(questions);
+        this.scoreRule = scoreRule;
     }
 
     /** The question the player has to answer now, or null if the game is not in progress. */
@@ -49,6 +52,11 @@ public class GameSession {
     /** The result of the previous answer, or null before the first answer. */
     public AnswerResult getLastAnswer() {
         return answers.isEmpty() ? null : answers.get(answers.size() - 1);
+    }
+
+    /** The scoring stack for this game's mode, made once when the game is created. */
+    ScoreRule getScoreRule() {
+        return scoreRule;
     }
 
     void addAnswer(AnswerResult answer) {

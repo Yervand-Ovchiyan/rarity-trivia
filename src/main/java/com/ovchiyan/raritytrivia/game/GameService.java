@@ -22,11 +22,14 @@ import com.ovchiyan.raritytrivia.persistence.QuestionRepository;
 import com.ovchiyan.raritytrivia.rarity.RarityStrategy;
 import com.ovchiyan.raritytrivia.rarity.TierScore;
 import com.ovchiyan.raritytrivia.rarity.TierStrategy;
+import com.ovchiyan.raritytrivia.scoring.Score;
+import com.ovchiyan.raritytrivia.scoring.ScoreInput;
+import com.ovchiyan.raritytrivia.scoring.ScoringFactory;
 
 /**
- * The game rules: creating and starting games, points, bonuses, and the updates
- * after each answer. Answer matching is in the matching package, and rarity and
- * tiers are in the rarity package.
+ * The game rules: creating and starting games, and the updates after each answer.
+ * Answer matching is in the matching package, rarity and tiers are in the rarity
+ * package, and points and bonuses are in the scoring package.
  */
 @Service
 public class GameService {
@@ -34,14 +37,13 @@ public class GameService {
     public static final String MIXED = "Mixed";
 
     private static final int QUESTIONS_PER_GAME = 5;
-    private static final Duration SPEED_LIMIT = Duration.ofSeconds(10);
-    private static final int SPEED_BONUS_POINTS = 20;
 
     private final QuestionRepository questionRepository;
     private final AnswerOptionRepository answerOptionRepository;
     private final AnswerMatcher answerMatcher;
     private final RarityStrategy rarityStrategy;
     private final TierStrategy tierStrategy;
+    private final ScoringFactory scoringFactory;
     private final Clock clock;
     private final Random random;
 
@@ -49,13 +51,14 @@ public class GameService {
     private final Map<String, GameSession> sessions = new ConcurrentHashMap<>();
 
     public GameService(QuestionRepository questionRepository, AnswerOptionRepository answerOptionRepository,
-            AnswerMatcher answerMatcher, RarityStrategy rarityStrategy, TierStrategy tierStrategy, Clock clock,
-            Random random) {
+            AnswerMatcher answerMatcher, RarityStrategy rarityStrategy, TierStrategy tierStrategy,
+            ScoringFactory scoringFactory, Clock clock, Random random) {
         this.questionRepository = questionRepository;
         this.answerOptionRepository = answerOptionRepository;
         this.answerMatcher = answerMatcher;
         this.rarityStrategy = rarityStrategy;
         this.tierStrategy = tierStrategy;
+        this.scoringFactory = scoringFactory;
         this.clock = clock;
         this.random = random;
     }
@@ -83,7 +86,8 @@ public class GameService {
         Collections.shuffle(shuffled, random);
         List<Question> picked = shuffled.subList(0, Math.min(QUESTIONS_PER_GAME, shuffled.size()));
 
-        GameSession session = new GameSession(UUID.randomUUID().toString(), category, mode, picked);
+        GameSession session = new GameSession(UUID.randomUUID().toString(), category, mode, picked,
+                scoringFactory.forMode(mode));
         sessions.put(session.getId(), session);
         return session;
     }
@@ -120,62 +124,36 @@ public class GameService {
         // Step 1: the matching chain cleans the typed text and looks it up.
         AnswerOption match = answerMatcher.match(question.getId(), typed).orElse(null);
 
+        // Step 2: rarity, tier, and base points, using the counts from before this answer.
         Double rarityPercent = null;
-        Tier tier = null;
-        int basePoints = 0;
-        int points = 0;
-        List<Bonus> bonuses = new ArrayList<>();
-
+        TierScore tierScore = null;
         if (match != null) {
-            // Step 2: rarity, tier, and base points, using the counts from before this answer.
             long total = answerOptionRepository.sumCountsByQuestionId(question.getId());
             rarityPercent = rarityStrategy.percent(match.getAnswerCount(), total);
-            TierScore tierScore = tierStrategy.tierFor(rarityPercent);
-            tier = tierScore.tier();
-            basePoints = tierScore.basePoints();
-            points = basePoints;
-
-            // Step 3: bonuses for the mode, in order: streak first, then speed.
-            boolean streakBonusOn = switch (session.getMode()) {
-                case STREAK, COMBO -> true;
-                case CLASSIC, SPEED -> false;
-            };
-            boolean speedBonusOn = switch (session.getMode()) {
-                case SPEED, COMBO -> true;
-                case CLASSIC, STREAK -> false;
-            };
-
-            AnswerResult previous = session.getLastAnswer();
-            boolean previousWasRare = previous != null
-                    && (previous.tier() == Tier.RARE || previous.tier() == Tier.LEGENDARY);
-            boolean thisIsRare = tier == Tier.RARE || tier == Tier.LEGENDARY;
-            if (streakBonusOn && thisIsRare && previousWasRare) {
-                int withStreak = points * 3 / 2;
-                bonuses.add(new Bonus("STREAK", withStreak - points));
-                points = withStreak;
-            }
-
-            Duration elapsed = Duration.between(session.getQuestionSentAt(), answeredAt);
-            if (speedBonusOn && elapsed.compareTo(SPEED_LIMIT) <= 0) {
-                bonuses.add(new Bonus("SPEED", SPEED_BONUS_POINTS));
-                points += SPEED_BONUS_POINTS;
-            }
+            tierScore = tierStrategy.tierFor(rarityPercent);
         }
+        Tier tier = tierScore == null ? null : tierScore.tier();
+
+        // Step 3: the game's scoring stack adds the bonuses for its mode.
+        AnswerResult previous = session.getLastAnswer();
+        Tier previousTier = previous == null ? null : previous.tier();
+        Duration elapsed = Duration.between(session.getQuestionSentAt(), answeredAt);
+        Score score = session.getScoreRule().score(new ScoreInput(tierScore, previousTier, elapsed));
 
         // Step 4: the updates after scoring: the count, the total, and the streak.
         if (match != null) {
             match.incrementCount();
         }
-        session.addPoints(points);
-        if (tier == Tier.RARE || tier == Tier.LEGENDARY) {
+        session.addPoints(score.points());
+        if (tier != null && tier.isRareOrLegendary()) {
             session.setStreak(session.getStreak() + 1);
         } else {
             session.setStreak(0);
         }
 
         AnswerResult result = new AnswerResult(question.getId(), question.getText(), typed, match != null,
-                match != null ? match.getName() : null, rarityPercent, tier, basePoints, List.copyOf(bonuses),
-                points, session.getTotalScore());
+                match != null ? match.getName() : null, rarityPercent, tier, score.basePoints(), score.bonuses(),
+                score.points(), session.getTotalScore());
         session.addAnswer(result);
 
         // Step 5: send the next question, or finish after the last one.

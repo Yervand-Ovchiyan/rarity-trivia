@@ -5,5 +5,10 @@ public enum Tier {
     COMMON,
     UNCOMMON,
     RARE,
-    LEGENDARY
+    LEGENDARY;
+
+    /** Rare and Legendary answers build a streak. Common and Uncommon answers break it. */
+    public boolean isRareOrLegendary() {
+        return this == RARE || this == LEGENDARY;
+    }
 }
