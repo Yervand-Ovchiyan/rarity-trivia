@@ -4,7 +4,7 @@ The diagram below shows the player, the six use cases, and how they connect.
 
 ![Use case diagram](uml/use-cases.png)
 
-Requirement IDs (FR and NFR) come from [context-and-requirements.md](context-and-requirements.md).
+Requirement IDs (FR and NFR) come from [context-and-requirements.md](context-and-requirements.md). The acceptance tests are in `src/test/java/com/ovchiyan/raritytrivia/acceptance/`.
 
 ## Coverage
 
@@ -39,7 +39,14 @@ Requirement IDs (FR and NFR) come from [context-and-requirements.md](context-and
 
 **Requirements:** FR1, FR2, FR22
 
-**Acceptance tests:** added in prompt 05
+**Acceptance tests:**
+
+* `ChooseCategoryAndModeAcceptanceTest.optionsListTheSeedCategoriesPlusMixedAndAllFourModes`
+* `ChooseCategoryAndModeAcceptanceTest.creatingAGameReturns201WithAGameIdInNotStarted`
+* `ChooseCategoryAndModeAcceptanceTest.creatingAMixedGameWorks`
+* `ChooseCategoryAndModeAcceptanceTest.unknownModeReturns400`
+* `ChooseCategoryAndModeAcceptanceTest.missingCategoryReturns400`
+* `ChooseCategoryAndModeAcceptanceTest.unknownCategoryReturns400`
 
 ## UC2 Start a game
 
@@ -64,7 +71,12 @@ Requirement IDs (FR and NFR) come from [context-and-requirements.md](context-and
 
 **Requirements:** FR3, FR4, FR21
 
-**Acceptance tests:** added in prompt 05
+**Acceptance tests:**
+
+* `StartGameAcceptanceTest.startingAGameMovesItToInProgressAndSendsQuestionOneOfFive`
+* `StartGameAcceptanceTest.aGameUsesFiveDifferentQuestionsFromItsCategory`
+* `StartGameAcceptanceTest.startingAnUnknownGameIdReturns404`
+* `StartGameAcceptanceTest.readingAnUnknownGameIdReturns404`
 
 ## UC3 Answer a question
 
@@ -96,7 +108,20 @@ Requirement IDs (FR and NFR) come from [context-and-requirements.md](context-and
 
 **Requirements:** FR5, FR6, FR7, FR10, FR11, FR12, FR13, FR16, FR21, FR22
 
-**Acceptance tests:** added in prompt 05
+**Acceptance tests:**
+
+* `AnswerQuestionAcceptanceTest.usaMatchesUnitedStates`
+* `AnswerQuestionAcceptanceTest.anAnswerTypedWithoutTheAccentMatchesTheAccentedName`
+* `AnswerQuestionAcceptanceTest.anAccentedAnswerWithCapitalsExtraSpacesAndACurlyApostropheMatches`
+* `AnswerQuestionAcceptanceTest.franceForAnAfricaQuestionScoresZeroAndTheCountsDoNotChange`
+* `AnswerQuestionAcceptanceTest.aValidAnswerRaisesItsCountByOne`
+* `AnswerQuestionAcceptanceTest.blankAnswerReturns400AndTheQuestionStaysTheSame`
+* `AnswerQuestionAcceptanceTest.answerToAnUnknownGameIdReturns404`
+* `ModeBonusAcceptanceTest.streakModeGivesTheBonusOnTheSecondRareOrLegendaryInARowNotTheFirst`
+* `ModeBonusAcceptanceTest.streakModeGivesNoBonusAfterACommonAnswer`
+* `ModeBonusAcceptanceTest.speedModeGivesTheBonusAtNineSecondsAndNotAtElevenSeconds`
+* `ModeBonusAcceptanceTest.comboStacksStreakAndSpeedBonusesForA170PointLegendary`
+* `ModeBonusAcceptanceTest.classicModeGivesNoBonusesEvenForAFastRareStreak`
 
 ## UC4 See the rarity result
 
@@ -123,7 +148,10 @@ Requirement IDs (FR and NFR) come from [context-and-requirements.md](context-and
 
 **Requirements:** FR8, FR9, FR14, FR15
 
-**Acceptance tests:** added in prompt 05
+**Acceptance tests:**
+
+* `RarityResultAcceptanceTest.everyTierCanBeReachedWithTheRightPercentAndBasePoints`
+* `RarityResultAcceptanceTest.theAnswerResultHasEveryFieldThePageNeeds`
 
 ## UC5 Finish and see the total
 
@@ -147,7 +175,11 @@ Requirement IDs (FR and NFR) come from [context-and-requirements.md](context-and
 
 **Requirements:** FR17, FR18, FR19
 
-**Acceptance tests:** added in prompt 05
+**Acceptance tests:**
+
+* `FinishGameAcceptanceTest.aFullClassicGameReturnsTheRightTotal`
+* `FinishGameAcceptanceTest.theFifthAnswerFinishesTheGameWithNoNextQuestion`
+* `FinishGameAcceptanceTest.theSummaryListsEveryAnswerWithItsTierAndPoints`
 
 ## UC6 Try an action the game state does not allow
 
@@ -169,4 +201,9 @@ Requirement IDs (FR and NFR) come from [context-and-requirements.md](context-and
 
 **Requirements:** FR20
 
-**Acceptance tests:** added in prompt 05
+**Acceptance tests:**
+
+* `NotAllowedActionAcceptanceTest.answerBeforeStartReturns409AndTheGameStaysNotStarted`
+* `NotAllowedActionAcceptanceTest.startingAGameTwiceReturns409`
+* `NotAllowedActionAcceptanceTest.answerAfterTheGameIsFinishedReturns409AndAddsNoAnswer`
+* `NotAllowedActionAcceptanceTest.startingAFinishedGameReturns409`
