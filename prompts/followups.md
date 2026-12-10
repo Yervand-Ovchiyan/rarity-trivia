@@ -32,3 +32,8 @@ Instruction: Planner answer after prompt 06. Make the chain a true Chain of Resp
 Done when: git diff --stat v1 -- 'src/test/java/*acceptance*' prints nothing, and ./mvnw verify passes.
 
 Result: Split the match link into NameMatchHandler and AliasMatchHandler, made the chain stop at a match or at empty text with AnswerCheck.isFinished(), added the unit tests, and updated section 4, with no change in behavior.
+
+## 2026-12-10 during 08b-ui-polish.md
+Instruction: Planner answer: save everything between the two lines below as prompts/08b-ui-polish.md, then do that prompt. Log this in prompts/followups.md. Commit the prompt file with the rest of this step. (The prompt text itself is saved as prompts/08b-ui-polish.md.)
+
+Result: Saved the prompt, copied the frontend-design skill, rebuilt the page with a rarity meter, status line, mode rules, bonus chips, and a rarest answer line, saved four screenshots, and updated section 11, with no change to Java code.

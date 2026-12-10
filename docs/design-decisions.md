@@ -196,15 +196,22 @@ When the game ends, `state` is `FINISHED` and `nextQuestion` is null. Unknown ga
 
 ## 11. Page
 
-One static page at `/`. Plain HTML, CSS, and JavaScript with `fetch`. No frontend framework and no build step.
+One static page at `/`. Plain HTML, CSS, and JavaScript with `fetch`. No frontend framework, no build step, no images, and no outside fonts.
 
-* Setup view: category and mode pickers, Start button.
-* Question view: question text, "Question 2 of 5", answer box, Submit button, countdown in Speed and Combo.
-* Result view: a bar fills over about 1.2 seconds (fuller means rarer, so fill = 100 minus the rarity percent), then the tier label appears in its color (Common gray, Uncommon green, Rare blue, Legendary gold). Points and each bonus are listed. Next button.
-* End view: total score and a table of all 5 answers. Play again button.
-* Footer: the seed data notice from section 5.
+* Setup view: a short intro line, category radio buttons, mode radio buttons with each mode's rule next to its name, and a Start game button.
+* Status line: during a game, one line under the title shows "Geography, Combo mode", "Question 2 of 5", and "Score 240". On a phone the game name gets its own line.
+* Question view: the question in large serif text, the answer box, and Submit. In Speed and Combo, a thin bar and "8 s left" count down from 10 seconds. At zero it says "No speed bonus now". The countdown is only a display. The server clock decides the bonus.
+* Result view: "You said ..." and, when the matched answer differs from what was typed, "Counts as ...". Then the rarity meter: four equal zones, Common on the left to Legendary on the right. A marker slides to the answer's spot over 1.2 seconds while the percent counts up from 0. The spot inside a zone follows the percent, so 1.1% sits near the right edge of Rare. When the marker stops, the zone fills with a stronger color, its label turns bold, the tier name appears, and then the points: base points, one chip per bonus ("+50 Streak", "+20 Speed"), and the answer total. The status line score also updates then, so it does not give the tier away early. An answer that is not on the list shows no meter, the text "Not a valid answer", a short note, and "0 points".
+* End view: the total score in large serif text, the category and mode, the rarest answer of the game with its percent, and a table of all 5 answers with the tier names in their colors. Play again button.
+* Keyboard: the answer box has focus when a question shows. The Next button has focus on the result, so Enter moves on.
+* Reduced motion: when the system asks for reduced motion, the marker, the percent, and the tier show at once with no animation.
+* Footer on every view: the seed data notice from section 5.
 
-Clean and readable is the goal. No images needed.
+Colors: a pale gray green background (#f1f3ef), dark slate text (#1e2b33), and gray for secondary text. Tier text colors are Common gray (#5e676c), Uncommon green (#2b7148), Rare blue (#285c9e), and Legendary ochre (#94650a). Each has at least 4.5 to 1 contrast on the background. The meter zones use light tints of the same four colors, and the landed zone uses a stronger fill.
+
+Fonts: Palatino Linotype (with Palatino and Book Antiqua as fallbacks) for the title, the question, and the big numbers. Segoe UI (falling back to the system font) for everything else. Both come with Windows, so the page makes no outside calls.
+
+Screenshots of each view are in `docs/screenshots/`.
 
 ## 12. Persistence
 

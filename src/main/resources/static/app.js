@@ -2,25 +2,39 @@
 // The countdown below is only a display. The server clock decides the speed bonus.
 
 const COUNTDOWN_SECONDS = 10;
-const BAR_FILL_MS = 1200;
+const REVEAL_MS = 1200;
 
-const MODE_HELP = {
+const MODE_RULES = {
     CLASSIC: "Base points only.",
-    STREAK: "Two Rare or Legendary answers in a row: the second one scores 1.5 times.",
+    STREAK: "Two Rare or Legendary answers in a row: the second scores 1.5 times.",
     SPEED: "Answer within 10 seconds for 20 extra points.",
-    COMBO: "Streak bonus and speed bonus together."
+    COMBO: "Streak and speed bonuses together."
 };
 
+// The meter has four equal zones, from Common on the left to Legendary on the right.
+// Each zone covers a range of rarity percents, highest percent at its left edge.
+const ZONES = [
+    { tier: "COMMON", high: 100, low: 15 },
+    { tier: "UNCOMMON", high: 15, low: 5 },
+    { tier: "RARE", high: 5, low: 1 },
+    { tier: "LEGENDARY", high: 1, low: 0 }
+];
+
 let gameId = null;
+let category = null;
 let mode = null;
+let currentQuestion = null;
 let lastResult = null;
+let results = [];
 let countdownTimer = null;
-let tierTimer = null;
+let revealTimer = null;
+let countUpFrame = null;
 // When the current question arrived. The server starts its 10 seconds when it sends
 // the question, which for questions 2 to 5 is inside the previous answer's result.
 let questionArrivedAt = 0;
 
 const el = (id) => document.getElementById(id);
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Talking to the server
 
@@ -52,42 +66,75 @@ function showView(name) {
     for (const view of ["setup", "question", "result", "end"]) {
         el(`${view}-view`).hidden = view !== name;
     }
+    el("status").hidden = name !== "question" && name !== "result";
 }
 
-// Setup view
+function titleCase(value) {
+    return value.charAt(0) + value.slice(1).toLowerCase();
+}
+
+function updateStatus(questionNumber, questionTotal, score) {
+    el("status-game").textContent = `${category}, ${titleCase(mode)} mode`;
+    el("status-question").textContent = `Question ${questionNumber} of ${questionTotal}`;
+    el("status-score").textContent = `Score ${score}`;
+}
+
+function runningTotal() {
+    return lastResult ? lastResult.totalScore : 0;
+}
+
+// Setup
 
 async function loadOptions() {
     try {
         const options = await callApi("GET", "/api/options");
-        fillSelect(el("category"), options.categories, (c) => c);
-        fillSelect(el("mode"), options.modes, (m) => m.charAt(0) + m.slice(1).toLowerCase());
-        updateModeHelp();
+        fillOptions(el("category-options"), "category", options.categories, (c) => c, null);
+        fillOptions(el("mode-options"), "mode", options.modes, titleCase, (m) => MODE_RULES[m]);
     } catch (error) {
         showError(error.message);
     }
 }
 
-function fillSelect(select, values, label) {
-    select.replaceChildren();
-    for (const value of values) {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = label(value);
-        select.append(option);
-    }
+function fillOptions(container, name, values, label, rule) {
+    container.replaceChildren();
+    values.forEach((value, index) => {
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = name;
+        input.value = value;
+        input.checked = index === 0;
+
+        const option = document.createElement("label");
+        option.className = "option";
+        const text = document.createElement("span");
+        text.textContent = label(value);
+        option.append(input, text);
+        if (rule) {
+            const ruleText = document.createElement("span");
+            ruleText.className = "option-rule";
+            ruleText.textContent = rule(value);
+            option.append(ruleText);
+        }
+        container.append(option);
+    });
 }
 
-function updateModeHelp() {
-    el("mode-help").textContent = MODE_HELP[el("mode").value] || "";
+function checkedValue(name) {
+    const checked = document.querySelector(`input[name="${name}"]:checked`);
+    return checked ? checked.value : null;
 }
 
-async function startGame() {
+async function startGame(event) {
+    event.preventDefault();
     clearError();
     el("start-button").disabled = true;
     try {
-        const created = await callApi("POST", "/api/games", { category: el("category").value, mode: el("mode").value });
+        category = checkedValue("category");
+        mode = checkedValue("mode");
+        const created = await callApi("POST", "/api/games", { category, mode });
         gameId = created.gameId;
-        mode = el("mode").value;
+        lastResult = null;
+        results = [];
         const started = await callApi("POST", `/api/games/${gameId}/start`);
         questionArrivedAt = Date.now();
         showQuestion(started.question);
@@ -98,10 +145,11 @@ async function startGame() {
     }
 }
 
-// Question view
+// Question
 
 function showQuestion(question) {
-    el("question-number").textContent = `Question ${question.number} of ${question.total}`;
+    currentQuestion = question;
+    updateStatus(question.number, question.total, runningTotal());
     el("question-text").textContent = question.text;
     el("answer").value = "";
     el("submit-button").disabled = false;
@@ -110,26 +158,29 @@ function showQuestion(question) {
     startCountdown();
 }
 
+function isTimedMode() {
+    return mode === "SPEED" || mode === "COMBO";
+}
+
 function startCountdown() {
     stopCountdown();
-    const countdown = el("countdown");
-    if (mode !== "SPEED" && mode !== "COMBO") {
-        countdown.hidden = true;
+    el("countdown").hidden = !isTimedMode();
+    if (!isTimedMode()) {
         return;
     }
     const endsAt = questionArrivedAt + COUNTDOWN_SECONDS * 1000;
     const tick = () => {
-        const left = Math.ceil((endsAt - Date.now()) / 1000);
-        if (left > 0) {
-            countdown.textContent = `${left} s`;
-            countdown.classList.remove("late");
+        const msLeft = Math.max(0, endsAt - Date.now());
+        el("countdown-bar").style.width = `${(msLeft / (COUNTDOWN_SECONDS * 1000)) * 100}%`;
+        if (msLeft > 0) {
+            el("countdown-text").textContent = `${Math.ceil(msLeft / 1000)} s left`;
+            el("countdown").classList.remove("over");
         } else {
-            countdown.textContent = "No speed bonus now";
-            countdown.classList.add("late");
+            el("countdown-text").textContent = "No speed bonus now";
+            el("countdown").classList.add("over");
             stopCountdown();
         }
     };
-    countdown.hidden = false;
     tick();
     countdownTimer = setInterval(tick, 200);
 }
@@ -151,66 +202,138 @@ async function submitAnswer(event) {
     } catch (error) {
         showError(error.message);
         el("submit-button").disabled = false;
+        el("answer").focus();
     }
 }
 
-// Result view
+// Result
 
 function showResult(result) {
     lastResult = result;
-    const tier = el("tier");
-    const fill = el("bar-fill");
+    results.push(result);
+    resetReveal();
 
-    clearTimeout(tierTimer);
-    tier.className = "tier";
-    tier.textContent = "";
-    fill.style.width = "0";
-    el("points-list").replaceChildren();
+    // The score and points wait for the reveal, so they do not give the tier away early.
+    updateStatus(currentQuestion.number, currentQuestion.total, result.totalScore - result.points);
+    el("result-answer").textContent = saidText(result);
+    el("meter-block").hidden = !result.valid;
+    el("invalid-note").hidden = result.valid;
+    showPoints(result);
+    el("timer-note").hidden = !(isTimedMode() && result.nextQuestion);
+    el("next-button").textContent = result.nextQuestion ? "Next question" : "See final score";
+    showView("result");
+    // Focus Next, so Enter goes on to the next question.
+    el("next-button").focus();
 
     if (result.valid) {
-        el("result-answer").textContent = `You said "${result.typed}". It counts as ${result.matchedAnswer}.`;
-        el("rarity").hidden = false;
-        el("rarity-text").textContent = `${result.rarityPercent.toFixed(1)}% of players gave this answer.`;
-        addPointsLine(`${tierLabel(result.tier)}: ${result.basePoints} points`);
-        for (const bonus of result.bonuses) {
-            addPointsLine(`${bonusLabel(bonus.name)}: +${bonus.points} points`);
-        }
+        revealRarity(result);
     } else {
-        el("result-answer").textContent = `You said "${result.typed}".`;
-        el("rarity").hidden = true;
-        addPointsLine("Not a valid answer: 0 points");
+        showTier("Not a valid answer", "tier-NONE");
     }
-    el("running-total").textContent = `This answer: ${result.points} points. Total: ${result.totalScore}.`;
-    el("next-button").textContent = result.nextQuestion ? "Next question" : "See final score";
-    const timed = (mode === "SPEED" || mode === "COMBO") && result.nextQuestion;
-    el("timer-note").hidden = !timed;
-    showView("result");
+}
 
-    // Fuller bar means rarer answer, so the fill is 100 minus the rarity percent.
-    // Wait one frame so the browser draws the empty bar before the fill animates.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (result.valid) {
-            fill.style.width = `${100 - result.rarityPercent}%`;
+function resetReveal() {
+    clearTimeout(revealTimer);
+    cancelAnimationFrame(countUpFrame);
+    el("points").classList.remove("shown");
+    el("tier").className = "tier";
+    el("tier").textContent = "";
+    el("percent").textContent = "0.0%";
+    const marker = el("marker");
+    marker.classList.add("no-slide");
+    marker.style.left = "0";
+    document.querySelectorAll(".landed").forEach((node) => node.classList.remove("landed"));
+}
+
+/** "Counts as" only shows when the matched name differs from what was typed, ignoring case and spaces. */
+function saidText(result) {
+    const said = `You said "${result.typed.trim()}".`;
+    if (!result.valid) {
+        return said;
+    }
+    const plain = (text) => text.toLowerCase().replace(/\s+/g, "");
+    return plain(result.typed) === plain(result.matchedAnswer) ? said : `${said} Counts as ${result.matchedAnswer}.`;
+}
+
+function showPoints(result) {
+    const points = el("points");
+    points.replaceChildren();
+    if (result.valid) {
+        points.append(span("base", `${result.basePoints} base points`));
+        for (const bonus of result.bonuses) {
+            points.append(span("chip", `+${bonus.points} ${titleCase(bonus.name)}`));
         }
+    }
+    points.append(span("answer-total", `${result.points} points`));
+}
+
+function span(className, text) {
+    const node = document.createElement("span");
+    node.className = className;
+    node.textContent = text;
+    return node;
+}
+
+/** Where the marker sits, as a percent of the meter width. Rarer answers sit further right. */
+function markerPosition(percent, tier) {
+    const index = ZONES.findIndex((zone) => zone.tier === tier);
+    const zone = ZONES[index];
+    const shareOfZone = (zone.high - percent) / (zone.high - zone.low);
+    // Keep the marker a little inside its zone, so it never sits on a border.
+    const inside = Math.min(Math.max(shareOfZone, 0.06), 0.94);
+    return (index + inside) * (100 / ZONES.length);
+}
+
+function revealRarity(result) {
+    const percent = result.rarityPercent;
+    el("percent-words").textContent = percent === 0
+        ? "of players. Nobody had given this answer before you."
+        : "of players gave this answer";
+    el("meter").setAttribute("aria-label", `${titleCase(result.tier)}: ${percent.toFixed(1)}% of players gave this answer.`);
+    const marker = el("marker");
+    const target = `${markerPosition(percent, result.tier)}%`;
+
+    if (reducedMotion()) {
+        marker.style.left = target;
+        el("percent").textContent = `${percent.toFixed(1)}%`;
+        landTier(result.tier);
+        return;
+    }
+
+    // Wait two frames so the browser draws the marker at the left before it slides.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        marker.classList.remove("no-slide");
+        marker.style.left = target;
+        countUp(percent);
     }));
-    tierTimer = setTimeout(() => {
-        tier.textContent = result.valid ? tierLabel(result.tier) : "Not a valid answer";
-        tier.classList.add(result.valid ? `tier-${result.tier}` : "tier-NONE", "shown");
-    }, result.valid ? BAR_FILL_MS : 0);
+    revealTimer = setTimeout(() => landTier(result.tier), REVEAL_MS);
 }
 
-function addPointsLine(text) {
-    const item = document.createElement("li");
-    item.textContent = text;
-    el("points-list").append(item);
+/** Counts the percent up from 0 with the same ease out as the marker slide. */
+function countUp(percent) {
+    const startedAt = performance.now();
+    const step = (now) => {
+        const progress = Math.min((now - startedAt) / REVEAL_MS, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el("percent").textContent = `${(percent * eased).toFixed(1)}%`;
+        if (progress < 1) {
+            countUpFrame = requestAnimationFrame(step);
+        }
+    };
+    countUpFrame = requestAnimationFrame(step);
 }
 
-function tierLabel(tier) {
-    return tier ? tier.charAt(0) + tier.slice(1).toLowerCase() : "No tier";
+function landTier(tier) {
+    document.querySelectorAll(`[data-tier="${tier}"]`).forEach((node) => node.classList.add("landed"));
+    showTier(titleCase(tier), `tier-${tier}`);
 }
 
-function bonusLabel(name) {
-    return name === "STREAK" ? "Streak bonus" : "Speed bonus";
+function showTier(text, className) {
+    const tier = el("tier");
+    tier.textContent = text;
+    tier.classList.add(className, "shown");
+    el("points").classList.add("shown");
+    updateStatus(currentQuestion.number, currentQuestion.total, lastResult.totalScore);
 }
 
 async function next() {
@@ -226,36 +349,67 @@ async function next() {
     }
 }
 
-// End view
+// End
 
 function showEnd(summary) {
-    el("final-score").textContent = `Total score: ${summary.totalScore}`;
+    el("final-score").textContent = summary.totalScore;
+    el("end-game").textContent = `${summary.category}, ${titleCase(summary.mode)} mode.`;
+    el("rarest").textContent = rarestText();
     const rows = el("answer-rows");
     rows.replaceChildren();
     for (const answer of summary.answers) {
-        const row = document.createElement("tr");
-        const shown = answer.valid ? answer.matchedAnswer : `${answer.typed} (not valid)`;
-        for (const value of [answer.number, answer.questionText, shown, tierLabel(answer.tier), answer.points]) {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.append(cell);
-        }
-        rows.append(row);
+        rows.append(answerRow(answer));
     }
     showView("end");
+    el("play-again-button").focus();
+}
+
+/** The summary has no rarity percent, so this uses the results the page kept during the game. */
+function rarestText() {
+    const valid = results.filter((result) => result.valid);
+    if (valid.length === 0) {
+        return "No valid answers this game.";
+    }
+    const rarest = valid.reduce((best, result) => (result.rarityPercent < best.rarityPercent ? result : best));
+    if (rarest.rarityPercent === 0) {
+        return `Rarest answer: ${rarest.matchedAnswer}. Nobody had given it before you.`;
+    }
+    return `Rarest answer: ${rarest.matchedAnswer}, given by ${rarest.rarityPercent.toFixed(1)}% of players.`;
+}
+
+function answerRow(answer) {
+    const row = document.createElement("tr");
+    row.append(cell(answer.number), cell(answer.questionText));
+    if (answer.valid) {
+        row.append(cell(answer.matchedAnswer), cell(titleCase(answer.tier), `tier-${answer.tier}`));
+    } else {
+        row.append(cell(answer.typed, "not-valid"), cell("Not valid", "not-valid"));
+    }
+    row.append(cell(answer.points, "num"));
+    return row;
+}
+
+function cell(value, className) {
+    const td = document.createElement("td");
+    td.textContent = value;
+    if (className) {
+        td.className = className;
+    }
+    return td;
 }
 
 function playAgain() {
     gameId = null;
     lastResult = null;
+    results = [];
     clearError();
     showView("setup");
+    el("start-button").focus();
 }
 
 // Wiring
 
-el("mode").addEventListener("change", updateModeHelp);
-el("start-button").addEventListener("click", startGame);
+el("setup-form").addEventListener("submit", startGame);
 el("answer-form").addEventListener("submit", submitAnswer);
 el("next-button").addEventListener("click", next);
 el("play-again-button").addEventListener("click", playAgain);

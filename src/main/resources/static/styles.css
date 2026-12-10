@@ -1,101 +1,90 @@
+/* How Rare? Field notebook look: cool paper, ink text, one bold element (the rarity meter). */
+
 :root {
-    --common: #6b7280;
-    --uncommon: #16a34a;
-    --rare: #2563eb;
-    --legendary: #c99a06;
-    --text: #1f2937;
-    --muted: #6b7280;
-    --border: #e5e7eb;
-    --accent: #4f46e5;
+    /* Palette */
+    --paper: #f1f3ef;
+    --ink: #1e2b33;
+    --ink-hover: #2f414c;
+    --graphite: #5e676c;
+    --line: #c9cfcb;
+
+    /* Tier colors, from Common to Legendary. Text colors pass 4.5:1 on paper. */
+    --common: #5e676c;
+    --uncommon: #2b7148;
+    --rare: #285c9e;
+    --legendary: #94650a;
+
+    /* Meter zones: a light tint, and a stronger fill for the zone the answer lands in. */
+    --common-tint: #dfe2e1;
+    --uncommon-tint: #d5e7dc;
+    --rare-tint: #d6e1f0;
+    --legendary-tint: #f4e5bd;
+    --common-fill: #c3c9c8;
+    --uncommon-fill: #a6cbb5;
+    --rare-fill: #a9c1e2;
+    --legendary-fill: #e2b13c;
+
+    /* Type */
+    --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
 * {
     box-sizing: border-box;
 }
 
+/* Elements styled with display: flex would ignore the hidden attribute without this. */
+[hidden] {
+    display: none !important;
+}
+
+html {
+    font-size: 106.25%; /* 17px */
+}
+
 body {
     margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    color: var(--text);
-    background: #f9fafb;
-    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.page {
     display: flex;
     flex-direction: column;
+    width: 100%;
+    max-width: 38rem;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 6vh 1.25rem 0;
 }
 
 main {
     flex: 1;
-    width: 100%;
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 32px 16px;
 }
+
+/* Text */
 
 h1 {
-    margin: 0;
-    font-size: 2.2rem;
+    margin: 0 0 1.75rem;
+    font-family: var(--serif);
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1.1;
 }
 
-.tagline {
-    margin: 4px 0 24px;
-    color: var(--muted);
+.intro {
+    margin: 0 0 1.5rem;
+    max-width: 32rem;
+    color: var(--graphite);
 }
 
-.card {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 24px;
-}
-
-.card h2 {
-    margin-top: 0;
-}
-
-label {
-    display: block;
-    margin: 16px 0 6px;
-    font-weight: 600;
-}
-
-select,
-input[type="text"] {
-    width: 100%;
-    padding: 10px 12px;
-    font-size: 1rem;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-}
-
-button {
-    margin-top: 20px;
-    padding: 10px 20px;
-    font-size: 1rem;
-    font-weight: 600;
-    color: white;
-    background: var(--accent);
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-button:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
-.hint {
-    margin: 6px 0 0;
+.note {
+    margin: 1rem 0 0;
     font-size: 0.9rem;
-    color: var(--muted);
-}
-
-.error {
-    margin: 0 0 16px;
-    padding: 10px 12px;
-    color: #991b1b;
-    background: #fee2e2;
-    border-radius: 8px;
+    color: var(--graphite);
 }
 
 .visually-hidden {
@@ -104,56 +93,289 @@ button:disabled {
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
-/* Question view */
+.error {
+    margin: 0 0 1.25rem;
+    padding: 0.6rem 0.9rem;
+    border-left: 3px solid var(--legendary);
+    background: var(--legendary-tint);
+}
 
-.question-header {
-    display: flex;
-    justify-content: space-between;
-    color: var(--muted);
+/* Controls */
+
+.primary {
+    margin-top: 1.5rem;
+    padding: 0.6rem 1.3rem;
+    border: none;
+    border-radius: 4px;
+    background: var(--ink);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.primary:hover {
+    background: var(--ink-hover);
+}
+
+.primary:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+}
+
+input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #9aa39f;
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--ink);
+    font: inherit;
+}
+
+input[type="text"]:focus-visible {
+    outline-offset: 1px;
+}
+
+/* Setup */
+
+fieldset {
+    margin: 0 0 1.25rem;
+    padding: 0;
+    border: none;
+}
+
+legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
     font-weight: 600;
 }
 
-.question-header + h2 {
-    margin-top: 12px;
+.categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 2rem;
 }
+
+.modes {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.option {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    padding: 0.2rem 0;
+    cursor: pointer;
+}
+
+/* Mode name and rule in two columns, so the rules line up. */
+.modes .option {
+    display: grid;
+    grid-template-columns: auto 4.25rem 1fr;
+}
+
+.option input {
+    accent-color: var(--ink);
+    transform: translateY(0.1rem);
+}
+
+.option-rule {
+    color: var(--graphite);
+}
+
+/* Status line */
+
+.status {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--graphite);
+    font-size: 0.9rem;
+}
+
+/* Question */
 
 .countdown {
-    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
 }
 
-.countdown.late {
-    color: #b91c1c;
+.countdown-track {
+    flex: 1;
+    height: 4px;
+    background: var(--line);
 }
 
-/* Result view */
-
-.result-answer {
-    margin-top: 0;
-    font-size: 1.2rem;
-}
-
-.bar {
-    height: 18px;
-    background: var(--border);
-    border-radius: 9px;
-    overflow: hidden;
-}
-
-.bar-fill {
-    width: 0;
+.countdown-bar {
+    width: 100%;
     height: 100%;
-    background: var(--accent);
-    transition: width 1.2s ease-out;
+    background: var(--ink);
+    transition: width 0.2s linear;
+}
+
+.countdown-text {
+    min-width: 8.5rem;
+    text-align: right;
+    font-size: 0.9rem;
+}
+
+.countdown.over .countdown-text {
+    color: var(--graphite);
+}
+
+.question {
+    margin: 2rem 0 1.5rem;
+    font-family: var(--serif);
+    font-size: 1.85rem;
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+.answer-row {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.answer-row .primary {
+    margin-top: 0;
+}
+
+/* Result */
+
+.said {
+    margin: 1.75rem 0 1.25rem;
+    font-size: 1.1rem;
+}
+
+.percent-line {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 0.6rem;
+    margin: 0 0 0.9rem;
+}
+
+.percent {
+    font-family: var(--serif);
+    font-size: 3rem;
+    line-height: 1;
+}
+
+.percent-words {
+    color: var(--graphite);
+}
+
+.meter {
+    position: relative;
+    padding-top: 0.6rem;
+}
+
+.zones {
+    display: flex;
+    gap: 2px;
+    height: 2.75rem;
+}
+
+.zone {
+    flex: 1;
+    transition: background-color 0.3s;
+}
+
+.zone:first-child {
+    border-radius: 3px 0 0 3px;
+}
+
+.zone:last-child {
+    border-radius: 0 3px 3px 0;
+}
+
+.zone[data-tier="COMMON"] { background: var(--common-tint); }
+.zone[data-tier="UNCOMMON"] { background: var(--uncommon-tint); }
+.zone[data-tier="RARE"] { background: var(--rare-tint); }
+.zone[data-tier="LEGENDARY"] { background: var(--legendary-tint); }
+
+.zone.landed[data-tier="COMMON"] { background: var(--common-fill); }
+.zone.landed[data-tier="UNCOMMON"] { background: var(--uncommon-fill); }
+.zone.landed[data-tier="RARE"] { background: var(--rare-fill); }
+.zone.landed[data-tier="LEGENDARY"] { background: var(--legendary-fill); }
+
+/* The marker: an ink needle with a small head, slid into place by setting left. */
+.marker {
+    position: absolute;
+    top: 0;
+    bottom: -0.35rem;
+    left: 0;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--ink);
+    transition: left 1.2s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.marker::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -5px;
+    border-left: 6.5px solid transparent;
+    border-right: 6.5px solid transparent;
+    border-top: 8px solid var(--ink);
+}
+
+.marker.no-slide {
+    transition: none;
+}
+
+.zone-labels {
+    display: flex;
+    gap: 2px;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zone-labels li {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85rem;
+    line-height: 1.3;
+}
+
+.zone-name {
+    color: var(--graphite);
+}
+
+.zone-range {
+    color: var(--graphite);
+    font-size: 0.8rem;
+}
+
+.zone-labels li.landed .zone-name {
+    font-weight: 700;
 }
 
 .tier {
-    min-height: 2.2rem;
-    margin: 16px 0 8px;
-    font-size: 1.8rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
+    min-height: 2.25rem;
+    margin: 1.5rem 0 0.25rem;
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.3;
     opacity: 0;
     transition: opacity 0.3s;
 }
@@ -162,27 +384,79 @@ button:disabled {
     opacity: 1;
 }
 
+.points {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+    min-height: 1.9rem;
+    margin: 0.5rem 0 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.points.shown {
+    opacity: 1;
+}
+
+.points .base {
+    color: var(--graphite);
+}
+
+.chip {
+    padding: 0.05rem 0.6rem;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    font-size: 0.9rem;
+}
+
+.points .answer-total {
+    font-weight: 700;
+}
+
+.invalid-note {
+    margin: 0.25rem 0 0;
+    color: var(--graphite);
+}
+
+/* Tier text colors, used on the result and in the end table */
+
 .tier-COMMON { color: var(--common); }
 .tier-UNCOMMON { color: var(--uncommon); }
 .tier-RARE { color: var(--rare); }
 .tier-LEGENDARY { color: var(--legendary); }
-.tier-NONE { color: #b91c1c; }
+.tier-NONE { color: var(--ink); }
 
-.points-list {
+.zone-labels li.landed[data-tier="COMMON"] .zone-name { color: var(--common); }
+.zone-labels li.landed[data-tier="UNCOMMON"] .zone-name { color: var(--uncommon); }
+.zone-labels li.landed[data-tier="RARE"] .zone-name { color: var(--rare); }
+.zone-labels li.landed[data-tier="LEGENDARY"] .zone-name { color: var(--legendary); }
+
+/* End */
+
+.final {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
     margin: 0;
-    padding-left: 20px;
+    color: var(--graphite);
 }
 
-.total {
-    margin-bottom: 0;
-    font-weight: 600;
+.final-number {
+    font-family: var(--serif);
+    font-size: 4.5rem;
+    line-height: 1;
+    color: var(--ink);
 }
 
-/* End view */
+.end-game {
+    margin: 0.4rem 0 0;
+    color: var(--graphite);
+}
 
-.final-score {
-    font-size: 1.5rem;
-    font-weight: 700;
+.rarest {
+    margin: 1.25rem 0 1.5rem;
+    font-size: 1.1rem;
 }
 
 table {
@@ -193,14 +467,78 @@ table {
 
 th,
 td {
-    padding: 8px 6px;
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    border-bottom: 1px solid var(--line);
     text-align: left;
-    border-bottom: 1px solid var(--border);
+    vertical-align: top;
 }
 
+th {
+    font-weight: 600;
+}
+
+th.num,
+td.num {
+    padding-right: 0;
+    text-align: right;
+}
+
+td.not-valid {
+    color: var(--graphite);
+}
+
+/* Footer */
+
 footer {
-    padding: 16px;
-    text-align: center;
+    margin-top: 3rem;
+    padding: 1rem 0 1.5rem;
+    border-top: 1px solid var(--line);
+    color: var(--graphite);
     font-size: 0.85rem;
-    color: var(--muted);
+}
+
+/* Phone width */
+
+@media (max-width: 32rem) {
+    h1 {
+        margin-bottom: 1.25rem;
+    }
+
+    /* The game name gets its own line. Question and score share the line below. */
+    #status-game {
+        flex-basis: 100%;
+    }
+
+    .question {
+        font-size: 1.5rem;
+    }
+
+    .percent {
+        font-size: 2.5rem;
+    }
+
+    .zone-range {
+        display: none;
+    }
+
+    .zone-labels li {
+        font-size: 0.75rem;
+    }
+
+    .final-number {
+        font-size: 3.5rem;
+    }
+
+    table {
+        font-size: 0.85rem;
+    }
+}
+
+/* Reduced motion: no slide, no fades. The result shows at once. */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before {
+        transition: none !important;
+    }
 }

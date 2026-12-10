@@ -7,68 +7,101 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<main>
-    <h1>How Rare?</h1>
-    <p class="tagline">Name something only a few people would think of. Rare answers score more.</p>
+<div class="page">
+    <header class="masthead">
+        <h1>How Rare?</h1>
+    </header>
 
-    <p id="error" class="error" hidden></p>
+    <main>
+        <p id="error" class="error" role="alert" hidden></p>
 
-    <!-- Setup view: pick a category and a mode -->
-    <section id="setup-view" class="card">
-        <h2>New game</h2>
-        <label for="category">Category</label>
-        <select id="category"></select>
-
-        <label for="mode">Mode</label>
-        <select id="mode"></select>
-        <p id="mode-help" class="hint"></p>
-
-        <button id="start-button" type="button">Start</button>
-    </section>
-
-    <!-- Question view: one question and the answer box -->
-    <section id="question-view" class="card" hidden>
-        <div class="question-header">
-            <span id="question-number"></span>
-            <span id="countdown" class="countdown" hidden></span>
+        <!-- Status line on the question and result screens -->
+        <div id="status" class="status" hidden>
+            <span id="status-game"></span>
+            <span id="status-question"></span>
+            <span id="status-score"></span>
         </div>
-        <h2 id="question-text"></h2>
-        <form id="answer-form">
-            <label for="answer" class="visually-hidden">Your answer</label>
-            <input id="answer" type="text" autocomplete="off" maxlength="200" placeholder="Type your answer">
-            <button id="submit-button" type="submit">Submit</button>
-        </form>
-    </section>
 
-    <!-- Result view: the rarity bar, the tier, and the points -->
-    <section id="result-view" class="card" hidden>
-        <p id="result-answer" class="result-answer"></p>
-        <div id="rarity" class="rarity">
-            <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
-            <p id="rarity-text" class="hint"></p>
-        </div>
-        <p id="tier" class="tier"></p>
-        <ul id="points-list" class="points-list"></ul>
-        <p id="running-total" class="total"></p>
-        <p id="timer-note" class="hint" hidden>The 10 seconds for the next question have already started.</p>
-        <button id="next-button" type="button">Next</button>
-    </section>
+        <!-- Setup: pick a category and a mode -->
+        <section id="setup-view">
+            <p class="intro">Name something few people would think of. The fewer players who gave your answer, the more it scores.</p>
+            <form id="setup-form">
+                <fieldset>
+                    <legend>Category</legend>
+                    <div id="category-options" class="options categories"></div>
+                </fieldset>
+                <fieldset>
+                    <legend>Mode</legend>
+                    <div id="mode-options" class="options modes"></div>
+                </fieldset>
+                <button id="start-button" class="primary" type="submit">Start game</button>
+            </form>
+        </section>
 
-    <!-- End view: total score and every answer -->
-    <section id="end-view" class="card" hidden>
-        <h2>Game over</h2>
-        <p id="final-score" class="final-score"></p>
-        <table>
-            <thead>
-            <tr><th>#</th><th>Question</th><th>Your answer</th><th>Tier</th><th>Points</th></tr>
-            </thead>
-            <tbody id="answer-rows"></tbody>
-        </table>
-        <button id="play-again-button" type="button">Play again</button>
-    </section>
-</main>
+        <!-- Question: the question and the answer box -->
+        <section id="question-view" hidden>
+            <div id="countdown" class="countdown" hidden>
+                <div class="countdown-track"><div id="countdown-bar" class="countdown-bar"></div></div>
+                <span id="countdown-text" class="countdown-text"></span>
+            </div>
+            <h2 id="question-text" class="question"></h2>
+            <form id="answer-form" class="answer-row">
+                <label for="answer" class="visually-hidden">Your answer</label>
+                <input id="answer" type="text" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Type your answer">
+                <button id="submit-button" class="primary" type="submit">Submit</button>
+            </form>
+        </section>
 
-<footer>Starting counts generated for this game. Not real survey results.</footer>
+        <!-- Result: the rarity meter, the tier, and the points -->
+        <section id="result-view" hidden>
+            <p id="result-answer" class="said"></p>
+
+            <div id="meter-block">
+                <p class="percent-line">
+                    <span id="percent" class="percent">0.0%</span>
+                    <span id="percent-words" class="percent-words">of players gave this answer</span>
+                </p>
+                <div id="meter" class="meter" role="img">
+                    <div class="zones">
+                        <div class="zone" data-tier="COMMON"></div>
+                        <div class="zone" data-tier="UNCOMMON"></div>
+                        <div class="zone" data-tier="RARE"></div>
+                        <div class="zone" data-tier="LEGENDARY"></div>
+                    </div>
+                    <div id="marker" class="marker"></div>
+                </div>
+                <ol class="zone-labels">
+                    <li data-tier="COMMON"><span class="zone-name">Common</span><span class="zone-range">15% or more</span></li>
+                    <li data-tier="UNCOMMON"><span class="zone-name">Uncommon</span><span class="zone-range">5 to 15%</span></li>
+                    <li data-tier="RARE"><span class="zone-name">Rare</span><span class="zone-range">1 to 5%</span></li>
+                    <li data-tier="LEGENDARY"><span class="zone-name">Legendary</span><span class="zone-range">under 1%</span></li>
+                </ol>
+            </div>
+
+            <p id="tier" class="tier"></p>
+            <p id="invalid-note" class="invalid-note" hidden>That is not on the list for this question, so it scores 0 points.</p>
+            <p id="points" class="points"></p>
+            <p id="timer-note" class="note" hidden>The 10 seconds for the next question have already started.</p>
+            <button id="next-button" class="primary" type="button">Next question</button>
+        </section>
+
+        <!-- End: the total, the rarest answer, and every answer -->
+        <section id="end-view" hidden>
+            <p class="final"><span id="final-score" class="final-number">0</span> points</p>
+            <p id="end-game" class="end-game"></p>
+            <p id="rarest" class="rarest"></p>
+            <table>
+                <thead>
+                <tr><th scope="col">#</th><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Tier</th><th scope="col" class="num">Points</th></tr>
+                </thead>
+                <tbody id="answer-rows"></tbody>
+            </table>
+            <button id="play-again-button" class="primary" type="button">Play again</button>
+        </section>
+    </main>
+
+    <footer>Starting counts generated for this game. Not real survey results.</footer>
+</div>
 
 <script src="app.js"></script>
 </body>
