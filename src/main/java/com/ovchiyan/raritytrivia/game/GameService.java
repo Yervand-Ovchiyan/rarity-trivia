@@ -2,18 +2,18 @@ package com.ovchiyan.raritytrivia.game;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ovchiyan.raritytrivia.events.AnswerPublisher;
+import com.ovchiyan.raritytrivia.events.AnswerSubmittedEvent;
 import com.ovchiyan.raritytrivia.matching.AnswerMatcher;
 import com.ovchiyan.raritytrivia.persistence.AnswerOption;
 import com.ovchiyan.raritytrivia.persistence.AnswerOptionRepository;
@@ -27,9 +27,9 @@ import com.ovchiyan.raritytrivia.scoring.ScoreInput;
 import com.ovchiyan.raritytrivia.scoring.ScoringFactory;
 
 /**
- * The game rules: creating and starting games, and the updates after each answer.
- * Answer matching is in the matching package, rarity and tiers are in the rarity
- * package, and points and bonuses are in the scoring package.
+ * Pattern: Facade (facade).
+ * The one entry point for the game. It calls the session, the matching chain, rarity, scoring, and the listeners.
+ * Why: the controller calls five short methods and never sees the classes behind them.
  */
 @Service
 public class GameService {
@@ -44,6 +44,7 @@ public class GameService {
     private final RarityStrategy rarityStrategy;
     private final TierStrategy tierStrategy;
     private final ScoringFactory scoringFactory;
+    private final AnswerPublisher answerPublisher;
     private final Clock clock;
     private final Random random;
 
@@ -52,13 +53,14 @@ public class GameService {
 
     public GameService(QuestionRepository questionRepository, AnswerOptionRepository answerOptionRepository,
             AnswerMatcher answerMatcher, RarityStrategy rarityStrategy, TierStrategy tierStrategy,
-            ScoringFactory scoringFactory, Clock clock, Random random) {
+            ScoringFactory scoringFactory, AnswerPublisher answerPublisher, Clock clock, Random random) {
         this.questionRepository = questionRepository;
         this.answerOptionRepository = answerOptionRepository;
         this.answerMatcher = answerMatcher;
         this.rarityStrategy = rarityStrategy;
         this.tierStrategy = tierStrategy;
         this.scoringFactory = scoringFactory;
+        this.answerPublisher = answerPublisher;
         this.clock = clock;
         this.random = random;
     }
@@ -70,101 +72,32 @@ public class GameService {
         return categories;
     }
 
-    /** Creates a game in NOT_STARTED and picks its 5 questions at random. */
+    /** Creates a game in NOT_STARTED with 5 random questions and the scoring stack for its mode. */
     public GameSession createGame(String category, GameMode mode) {
-        List<Question> pool;
-        if (MIXED.equals(category)) {
-            pool = questionRepository.findAllByOrderByIdAsc();
-        } else {
-            pool = questionRepository.findByCategoryOrderByIdAsc(category);
-        }
-        if (pool.isEmpty()) {
-            throw new UnknownCategoryException(category);
-        }
-
-        List<Question> shuffled = new ArrayList<>(pool);
-        Collections.shuffle(shuffled, random);
-        List<Question> picked = shuffled.subList(0, Math.min(QUESTIONS_PER_GAME, shuffled.size()));
-
-        GameSession session = new GameSession(UUID.randomUUID().toString(), category, mode, picked,
-                scoringFactory.forMode(mode));
+        GameSession session = new GameSessionBuilder()
+                .category(category)
+                .mode(mode)
+                .questionCount(QUESTIONS_PER_GAME)
+                .questions(pickQuestions(category))
+                .scoreRule(scoringFactory.forMode(mode))
+                .clock(clock)
+                .build();
         sessions.put(session.getId(), session);
         return session;
     }
 
-    /** Moves a NOT_STARTED game to IN_PROGRESS and sends question 1. */
+    /** Starts the game if its state allows it, and sends question 1. */
     public GameSession startGame(String gameId) {
         GameSession session = getGame(gameId);
-        if (session.getStatus() == GameStatus.IN_PROGRESS) {
-            throw new GameStateException("This game has already started.");
-        }
-        if (session.getStatus() == GameStatus.FINISHED) {
-            throw new GameStateException("This game is finished. Create a new game to play again.");
-        }
-
-        session.setStatus(GameStatus.IN_PROGRESS);
-        session.setQuestionSentAt(clock.instant());
+        session.start();
         return session;
     }
 
-    /** Scores one answer to the current question and moves the game on. */
+    /** Scores one answer to the current question if the game's state allows it, then moves the game on. */
     @Transactional
     public AnswerResult submitAnswer(String gameId, String typed) {
         GameSession session = getGame(gameId);
-        if (session.getStatus() == GameStatus.NOT_STARTED) {
-            throw new GameStateException("This game has not started yet. Start it before you answer.");
-        }
-        if (session.getStatus() == GameStatus.FINISHED) {
-            throw new GameStateException("This game is finished. It does not take more answers.");
-        }
-
-        Instant answeredAt = clock.instant();
-        Question question = session.getCurrentQuestion();
-
-        // Step 1: the matching chain cleans the typed text and looks it up.
-        AnswerOption match = answerMatcher.match(question.getId(), typed).orElse(null);
-
-        // Step 2: rarity, tier, and base points, using the counts from before this answer.
-        Double rarityPercent = null;
-        TierScore tierScore = null;
-        if (match != null) {
-            long total = answerOptionRepository.sumCountsByQuestionId(question.getId());
-            rarityPercent = rarityStrategy.percent(match.getAnswerCount(), total);
-            tierScore = tierStrategy.tierFor(rarityPercent);
-        }
-        Tier tier = tierScore == null ? null : tierScore.tier();
-
-        // Step 3: the game's scoring stack adds the bonuses for its mode.
-        AnswerResult previous = session.getLastAnswer();
-        Tier previousTier = previous == null ? null : previous.tier();
-        Duration elapsed = Duration.between(session.getQuestionSentAt(), answeredAt);
-        Score score = session.getScoreRule().score(new ScoreInput(tierScore, previousTier, elapsed));
-
-        // Step 4: the updates after scoring: the count, the total, and the streak.
-        if (match != null) {
-            match.incrementCount();
-        }
-        session.addPoints(score.points());
-        if (tier != null && tier.isRareOrLegendary()) {
-            session.setStreak(session.getStreak() + 1);
-        } else {
-            session.setStreak(0);
-        }
-
-        AnswerResult result = new AnswerResult(question.getId(), question.getText(), typed, match != null,
-                match != null ? match.getName() : null, rarityPercent, tier, score.basePoints(), score.bonuses(),
-                score.points(), session.getTotalScore());
-        session.addAnswer(result);
-
-        // Step 5: send the next question, or finish after the last one.
-        session.moveToNextQuestion();
-        if (session.getCurrentIndex() >= session.getQuestionCount()) {
-            session.setStatus(GameStatus.FINISHED);
-            session.setQuestionSentAt(null);
-        } else {
-            session.setQuestionSentAt(answeredAt);
-        }
-        return result;
+        return session.answer(() -> scoreAnswer(session, typed));
     }
 
     /** Finds a game by id, or throws GameNotFoundException. */
@@ -174,5 +107,40 @@ public class GameService {
             throw new GameNotFoundException(gameId);
         }
         return session;
+    }
+
+    private List<Question> pickQuestions(String category) {
+        List<Question> pool = MIXED.equals(category)
+                ? questionRepository.findAllByOrderByIdAsc()
+                : questionRepository.findByCategoryOrderByIdAsc(category);
+        if (pool.isEmpty()) {
+            throw new UnknownCategoryException(category);
+        }
+        List<Question> shuffled = new ArrayList<>(pool);
+        Collections.shuffle(shuffled, random);
+        return shuffled.subList(0, Math.min(QUESTIONS_PER_GAME, shuffled.size()));
+    }
+
+    /** Match, rarity, tier, and score for one answer. Then the listeners update the count, total, and streak. */
+    private AnswerResult scoreAnswer(GameSession session, String typed) {
+        Duration elapsed = session.timeSinceQuestionSent();
+        Question question = session.getCurrentQuestion();
+        AnswerOption match = answerMatcher.match(question.getId(), typed).orElse(null);
+        Double rarityPercent = match == null ? null : rarityPercent(question, match);
+        TierScore tierScore = rarityPercent == null ? null : tierStrategy.tierFor(rarityPercent);
+        Tier tier = tierScore == null ? null : tierScore.tier();
+        Score score = session.getScoreRule().score(new ScoreInput(tierScore, session.getPreviousTier(), elapsed));
+
+        answerPublisher.publish(new AnswerSubmittedEvent(session, match, tier, score.points()));
+
+        return new AnswerResult(question.getId(), question.getText(), typed, match != null,
+                match == null ? null : match.getName(), rarityPercent, tier, score.basePoints(), score.bonuses(),
+                score.points(), session.getTotalScore());
+    }
+
+    /** Uses the counts from before this answer is added. */
+    private double rarityPercent(Question question, AnswerOption match) {
+        long total = answerOptionRepository.sumCountsByQuestionId(question.getId());
+        return rarityStrategy.percent(match.getAnswerCount(), total);
     }
 }
