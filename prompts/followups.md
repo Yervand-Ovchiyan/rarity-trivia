@@ -52,3 +52,13 @@ Result: Renamed row 7 to "Factory (simple factory)" with the new sentence, chang
 Instruction: Yes, tag v2.1
 
 Result: Tagged commit f93b4ee, the final review with the seed loading fix, as v2.1 and pushed the tag, leaving v1 and v2 where they were.
+
+## 2026-12-11 during 08c-ui-impeccable.md
+Instruction: Planner answer: save everything between the two lines below as prompts/08c-ui-impeccable.md, then do that prompt. Log this in prompts/followups.md. Commit the prompt file with the rest of this step. (The prompt text itself is saved as prompts/08c-ui-impeccable.md.)
+
+Result: Saved the prompt, copied the Impeccable skill with its Apache 2.0 license, and rebuilt the page with a long tail rarity meter, tier badges, a reward that grows with the tier, two bundled open license fonts, four new screenshots, and an updated section 11, with no change to Java code.
+
+## 2026-12-11 during 08c-ui-impeccable.md
+Instruction: Use v2.1, commit
+
+Result: Checked for Java changes against v2.1 instead of v2, because prompt 10 changed two Java files after the v2 tag. The check printed nothing, so I committed this step.

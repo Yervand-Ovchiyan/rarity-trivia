@@ -19,6 +19,7 @@ const ZONES = [
     { tier: "RARE", high: 5, low: 1 },
     { tier: "LEGENDARY", high: 1, low: 0 }
 ];
+const BARS_PER_ZONE = 8;
 
 let gameId = null;
 let category = null;
@@ -106,14 +107,9 @@ function fillOptions(container, name, values, label, rule) {
 
         const option = document.createElement("label");
         option.className = "option";
-        const text = document.createElement("span");
-        text.textContent = label(value);
-        option.append(input, text);
+        option.append(input, span("option-name", label(value)));
         if (rule) {
-            const ruleText = document.createElement("span");
-            ruleText.className = "option-rule";
-            ruleText.textContent = rule(value);
-            option.append(ruleText);
+            option.append(span("option-rule", rule(value)));
         }
         container.append(option);
     });
@@ -229,7 +225,13 @@ function showResult(result) {
         revealRarity(result);
     } else {
         showTier("Not a valid answer", "tier-NONE");
+        announce("Not a valid answer. 0 points.");
     }
+}
+
+/** Fills the live region, so screen readers hear the result once it lands. */
+function announce(text) {
+    el("announce").textContent = text;
 }
 
 function resetReveal() {
@@ -238,6 +240,8 @@ function resetReveal() {
     el("points").classList.remove("shown");
     el("tier").className = "tier";
     el("tier").textContent = "";
+    el("tier-row").className = "tier-row";
+    el("announce").textContent = "";
     el("percent").textContent = "0.0%";
     const marker = el("marker");
     marker.classList.add("no-slide");
@@ -296,7 +300,7 @@ function revealRarity(result) {
     if (reducedMotion()) {
         marker.style.left = target;
         el("percent").textContent = `${percent.toFixed(1)}%`;
-        landTier(result.tier);
+        landTier(result);
         return;
     }
 
@@ -306,7 +310,7 @@ function revealRarity(result) {
         marker.style.left = target;
         countUp(percent);
     }));
-    revealTimer = setTimeout(() => landTier(result.tier), REVEAL_MS);
+    revealTimer = setTimeout(() => landTier(result), REVEAL_MS);
 }
 
 /** Counts the percent up from 0 with the same ease out as the marker slide. */
@@ -323,9 +327,19 @@ function countUp(percent) {
     countUpFrame = requestAnimationFrame(step);
 }
 
-function landTier(tier) {
+/**
+ * The marker has stopped. The zone fills with its tier color and the badge appears.
+ * The CSS makes the moment bigger for rarer tiers: Rare and Legendary bars rise in a wave,
+ * and only Legendary gets the gold rays.
+ */
+function landTier(result) {
+    const tier = result.tier;
     document.querySelectorAll(`[data-tier="${tier}"]`).forEach((node) => node.classList.add("landed"));
+    if (tier === "LEGENDARY") {
+        el("tier-row").classList.add("legendary");
+    }
     showTier(titleCase(tier), `tier-${tier}`);
+    announce(`${titleCase(tier)}. ${result.rarityPercent.toFixed(1)}% of players gave this answer. ${result.points} points.`);
 }
 
 function showTier(text, className) {
@@ -334,6 +348,17 @@ function showTier(text, className) {
     tier.classList.add(className, "shown");
     el("points").classList.add("shown");
     updateStatus(currentQuestion.number, currentQuestion.total, lastResult.totalScore);
+    if (lastResult.points > 0) {
+        bumpScore();
+    }
+}
+
+/** Restarts the short bump animation on the status line score. */
+function bumpScore() {
+    const score = el("status-score");
+    score.classList.remove("bump");
+    void score.offsetWidth; // Reading the width makes the browser forget the old animation, so it can play again.
+    score.classList.add("bump");
 }
 
 async function next() {
@@ -354,10 +379,13 @@ async function next() {
 function showEnd(summary) {
     el("final-score").textContent = summary.totalScore;
     el("end-game").textContent = `${summary.category}, ${titleCase(summary.mode)} mode.`;
-    el("rarest").textContent = rarestText();
+    showRarest();
+    const strip = el("game-strip");
     const rows = el("answer-rows");
+    strip.replaceChildren();
     rows.replaceChildren();
     for (const answer of summary.answers) {
+        strip.append(stripBlock(answer));
         rows.append(answerRow(answer));
     }
     showView("end");
@@ -365,23 +393,34 @@ function showEnd(summary) {
 }
 
 /** The summary has no rarity percent, so this uses the results the page kept during the game. */
-function rarestText() {
+function showRarest() {
+    const line = el("rarest");
     const valid = results.filter((result) => result.valid);
     if (valid.length === 0) {
-        return "No valid answers this game.";
+        line.textContent = "No valid answers this game.";
+        return;
     }
     const rarest = valid.reduce((best, result) => (result.rarityPercent < best.rarityPercent ? result : best));
-    if (rarest.rarityPercent === 0) {
-        return `Rarest answer: ${rarest.matchedAnswer}. Nobody had given it before you.`;
-    }
-    return `Rarest answer: ${rarest.matchedAnswer}, given by ${rarest.rarityPercent.toFixed(1)}% of players.`;
+    line.textContent = rarest.rarityPercent === 0
+        ? `Rarest answer: ${rarest.matchedAnswer}. Nobody had given it before you.`
+        : `Rarest answer: ${rarest.matchedAnswer}, given by ${rarest.rarityPercent.toFixed(1)}% of players.`;
+    line.append(span(`pill tier-${rarest.tier}`, titleCase(rarest.tier)));
+}
+
+/** One block in the end strip: the question number and the tier, in the tier color. */
+function stripBlock(answer) {
+    const tier = answer.valid ? answer.tier : "NONE";
+    const block = document.createElement("li");
+    block.className = `tier-${tier}`;
+    block.append(span("strip-number", answer.number), document.createTextNode(answer.valid ? titleCase(tier) : "Not valid"));
+    return block;
 }
 
 function answerRow(answer) {
     const row = document.createElement("tr");
     row.append(cell(answer.number), cell(answer.questionText));
     if (answer.valid) {
-        row.append(cell(answer.matchedAnswer), cell(titleCase(answer.tier), `tier-${answer.tier}`));
+        row.append(cell(answer.matchedAnswer), cell(titleCase(answer.tier), `tier-name tier-${answer.tier}`));
     } else {
         row.append(cell(answer.typed, "not-valid"), cell("Not valid", "not-valid"));
     }
@@ -407,6 +446,26 @@ function playAgain() {
     el("start-button").focus();
 }
 
+// The meter bars. Each zone gets the same number of bars. Their heights fall along one curve
+// from the left edge to the right edge, so the meter looks like the long tail of answers:
+// many players give the few common answers, and few players give each rare one.
+
+function buildMeter() {
+    document.querySelectorAll(".zone").forEach((zone, zoneIndex) => {
+        for (let i = 0; i < BARS_PER_ZONE; i++) {
+            const position = zoneIndex * BARS_PER_ZONE + i;
+            const bar = document.createElement("span");
+            bar.className = "bar";
+            // The curve drops fast at first and then flattens. The 30% floor keeps the Legendary bars big enough to see.
+            const height = 30 + 70 / (1 + position / 4);
+            bar.style.setProperty("--h", `${Math.round(height)}%`);
+            // --n is the bar's place inside its zone. The CSS wave uses it to delay each bar a little.
+            bar.style.setProperty("--n", i);
+            zone.append(bar);
+        }
+    });
+}
+
 // Wiring
 
 el("setup-form").addEventListener("submit", startGame);
@@ -414,4 +473,5 @@ el("answer-form").addEventListener("submit", submitAnswer);
 el("next-button").addEventListener("click", next);
 el("play-again-button").addEventListener("click", playAgain);
 
+buildMeter();
 loadOptions();

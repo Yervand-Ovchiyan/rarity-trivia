@@ -14,4 +14,4 @@ I built this app with AI, the way the assignment allows. The work happened in th
 
 ## Rules Claude Code followed
 
-`CLAUDE.md` in the repo root holds the standing rules: run the tests after every step, ask before guessing on a big decision, and never change the acceptance tests after the `v1` tag. The skills in `.claude/skills/` hold the writing style, the diagram setup, the refactor rules, and the Spring Boot 4 notes. The `frontend-design` skill is Anthropic's official skill, copied with its Apache 2.0 license.
+`CLAUDE.md` in the repo root holds the standing rules: run the tests after every step, ask before guessing on a big decision, and never change the acceptance tests after the `v1` tag. The skills in `.claude/skills/` hold the writing style, the diagram setup, the refactor rules, and the Spring Boot 4 notes. The `frontend-design` skill is Anthropic's official skill, copied with its Apache 2.0 license. The `impeccable` skill by Paul Bakaus is copied with its Apache 2.0 license, and I used it for the final design pass.

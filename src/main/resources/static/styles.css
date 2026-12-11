@@ -1,32 +1,69 @@
-/* How Rare? Field notebook look: cool paper, ink text, one bold element (the rarity meter). */
+/* How Rare? The long tail look: a light page, one tomato action color, and four tier colors.
+   The rarity meter is the one big moment. The rarer the answer, the bigger the reward. */
+
+/* Fonts. Both are open license (OFL) and ship in static/fonts, so the page makes no outside calls. */
+
+@font-face {
+    font-family: "Bricolage Grotesque";
+    src: url("fonts/BricolageGrotesque.ttf") format("truetype");
+    font-weight: 200 800;
+    font-stretch: 75% 100%;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    src: url("fonts/AtkinsonHyperlegibleNext.ttf") format("truetype");
+    font-weight: 200 800;
+    font-display: swap;
+}
+
+/* Atkinson draws zero with a slash, so "Score 0" reads like a symbol. This face takes only the
+   digits 0 to 9 from Bricolage. The browser uses it for digits and Atkinson for everything else. */
+@font-face {
+    font-family: "Text Digits";
+    src: url("fonts/BricolageGrotesque.ttf") format("truetype");
+    font-weight: 200 800;
+    font-display: swap;
+    unicode-range: U+0030-0039;
+}
 
 :root {
     /* Palette */
-    --paper: #f1f3ef;
-    --ink: #1e2b33;
-    --ink-hover: #2f414c;
-    --graphite: #5e676c;
-    --line: #c9cfcb;
+    --ground: #f5f6f8;
+    --surface: #ffffff;
+    --ink: #15171c;
+    --pencil: #555b69;
+    --line: #d7dbe2;
+    --line-strong: #b9bfca;
+    --tomato: #d13b22;
+    --tomato-hover: #b5321c;
+    --tomato-tint: #fde8e3;
 
-    /* Tier colors, from Common to Legendary. Text colors pass 4.5:1 on paper. */
-    --common: #5e676c;
-    --uncommon: #2b7148;
-    --rare: #285c9e;
-    --legendary: #94650a;
+    /* Tier fills: the meter bars, badges, and pills. Ink text sits on top of them. */
+    --common: #c3c8d1;
+    --uncommon: #3cc47a;
+    --rare: #4c8dff;
+    --legendary: #ffc53d;
 
-    /* Meter zones: a light tint, and a stronger fill for the zone the answer lands in. */
-    --common-tint: #dfe2e1;
-    --uncommon-tint: #d5e7dc;
-    --rare-tint: #d6e1f0;
-    --legendary-tint: #f4e5bd;
-    --common-fill: #c3c9c8;
-    --uncommon-fill: #a6cbb5;
-    --rare-fill: #a9c1e2;
-    --legendary-fill: #e2b13c;
+    /* Tier text: tier names written on the light ground. Each passes 4.5:1. */
+    --common-text: #5d6371;
+    --uncommon-text: #18794a;
+    --rare-text: #1f5fc9;
+    --legendary-text: #8c5a00;
+
+    /* Tier tints: the meter bars before the answer lands. */
+    --common-tint: #e3e6eb;
+    --uncommon-tint: #cfeedd;
+    --rare-tint: #d8e5ff;
+    --legendary-tint: #ffedc2;
 
     /* Type */
-    --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", serif;
-    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+    --text: "Text Digits", "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* A quick start that settles softly, used for every arrival. */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
@@ -44,47 +81,90 @@ html {
 
 body {
     margin: 0;
-    background: var(--paper);
+    background: var(--ground);
     color: var(--ink);
-    font-family: var(--sans);
+    font-family: var(--text);
     line-height: 1.5;
-    font-variant-numeric: lining-nums tabular-nums;
+    caret-color: var(--tomato);
+}
+
+::selection {
+    background: var(--tomato-tint);
+    color: var(--ink);
 }
 
 .page {
     display: flex;
     flex-direction: column;
     width: 100%;
-    max-width: 38rem;
+    max-width: 44rem;
     min-height: 100vh;
     margin: 0 auto;
-    padding: 6vh 1.25rem 0;
+    padding: 5vh 1.25rem 0;
 }
 
 main {
     flex: 1;
 }
 
-/* Text */
-
-h1 {
-    margin: 0 0 1.75rem;
-    font-family: var(--serif);
-    font-size: 2rem;
-    font-weight: 400;
-    line-height: 1.1;
+/* Numbers that change in place use tabular figures, so the digits do not jump around. */
+.status-score,
+.countdown-text,
+.percent,
+.final-number,
+td.num {
+    font-variant-numeric: tabular-nums;
 }
 
+/* Masthead */
+
+.masthead {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 1.75rem;
+}
+
+h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 2.6rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+}
+
+/* Four short bars in the tier colors, stepping down like the meter. */
+.mark {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 1.7rem;
+}
+
+.mark span {
+    width: 0.5rem;
+    border-radius: 2px 2px 0 0;
+}
+
+.mark span:nth-child(1) { height: 100%; background: var(--common); }
+.mark span:nth-child(2) { height: 72%; background: var(--uncommon); }
+.mark span:nth-child(3) { height: 48%; background: var(--rare); }
+.mark span:nth-child(4) { height: 28%; background: var(--legendary); }
+
+/* Text */
+
 .intro {
-    margin: 0 0 1.5rem;
-    max-width: 32rem;
-    color: var(--graphite);
+    margin: 0 0 1.75rem;
+    max-width: 34rem;
+    font-size: 1.15rem;
+    text-wrap: pretty;
 }
 
 .note {
     margin: 1rem 0 0;
     font-size: 0.9rem;
-    color: var(--graphite);
+    color: var(--pencil);
 }
 
 .visually-hidden {
@@ -99,26 +179,33 @@ h1 {
 .error {
     margin: 0 0 1.25rem;
     padding: 0.6rem 0.9rem;
-    border-left: 3px solid var(--legendary);
-    background: var(--legendary-tint);
+    border: 2px solid var(--tomato);
+    border-radius: 8px;
+    background: var(--tomato-tint);
 }
 
 /* Controls */
 
 .primary {
-    margin-top: 1.5rem;
-    padding: 0.6rem 1.3rem;
+    margin-top: 1.75rem;
+    padding: 0.7rem 1.5rem;
     border: none;
-    border-radius: 4px;
-    background: var(--ink);
+    border-radius: 999px;
+    background: var(--tomato);
     color: #ffffff;
     font: inherit;
-    font-weight: 600;
+    font-size: 1.05rem;
+    font-weight: 700;
     cursor: pointer;
+    transition: background-color 0.15s, transform 0.1s;
 }
 
 .primary:hover {
-    background: var(--ink-hover);
+    background: var(--tomato-hover);
+}
+
+.primary:active {
+    transform: translateY(1px);
 }
 
 .primary:disabled {
@@ -127,71 +214,106 @@ h1 {
 }
 
 :focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 3px solid var(--tomato);
     outline-offset: 3px;
 }
 
 input[type="text"] {
     flex: 1;
     min-width: 0;
-    padding: 0.55rem 0.75rem;
-    border: 1px solid #9aa39f;
-    border-radius: 4px;
-    background: #ffffff;
+    padding: 0.7rem 1rem;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--surface);
     color: var(--ink);
     font: inherit;
+    font-size: 1.25rem;
 }
 
+input[type="text"]::placeholder {
+    color: var(--pencil);
+}
+
+/* The box itself turns tomato, with a soft tint around it, instead of a second ring. */
 input[type="text"]:focus-visible {
-    outline-offset: 1px;
+    border-color: var(--tomato);
+    outline: none;
+    box-shadow: 0 0 0 4px var(--tomato-tint);
 }
 
-/* Setup */
+/* Setup: each choice is a tile. The real radio button stays inside it for the keyboard and screen readers. */
 
 fieldset {
-    margin: 0 0 1.25rem;
+    margin: 0 0 1.5rem;
     padding: 0;
     border: none;
 }
 
 legend {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.6rem;
     padding: 0;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .categories {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 2rem;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
 }
 
 .modes {
     display: grid;
-    gap: 0.35rem;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
 }
 
 .option {
+    position: relative;
     display: flex;
-    align-items: baseline;
-    gap: 0.55rem;
-    padding: 0.2rem 0;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.7rem 1rem;
+    border: 2px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--surface);
     cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 }
 
-/* Mode name and rule in two columns, so the rules line up. */
-.modes .option {
-    display: grid;
-    grid-template-columns: auto 4.25rem 1fr;
+.option:hover {
+    border-color: var(--ink);
 }
 
+/* The radio button is invisible but still focusable. The tile shows its state. */
 .option input {
-    accent-color: var(--ink);
-    transform: translateY(0.1rem);
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.option-name {
+    font-weight: 700;
 }
 
 .option-rule {
-    color: var(--graphite);
+    color: var(--pencil);
+    font-size: 0.9rem;
+    line-height: 1.35;
+}
+
+.option:has(input:checked) {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #ffffff;
+}
+
+.option:has(input:checked) .option-rule {
+    color: #c9ced8;
+}
+
+.option:has(input:focus-visible) {
+    outline: 3px solid var(--tomato);
+    outline-offset: 3px;
 }
 
 /* Status line */
@@ -201,10 +323,25 @@ legend {
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.25rem 1rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 1px solid var(--line);
-    color: var(--graphite);
-    font-size: 0.9rem;
+    padding-bottom: 0.7rem;
+    border-bottom: 2px solid var(--line);
+    color: var(--pencil);
+}
+
+.status-score {
+    display: inline-block;
+    color: var(--ink);
+    font-weight: 700;
+    transform-origin: right center;
+}
+
+/* The score jumps a little when it goes up after a reveal. */
+.status-score.bump {
+    animation: bump 0.45s var(--ease-out);
+}
+
+@keyframes bump {
+    40% { transform: scale(1.18); color: var(--tomato); }
 }
 
 /* Question */
@@ -212,39 +349,49 @@ legend {
 .countdown {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.75rem;
+    gap: 1rem;
+    margin-top: 1rem;
 }
 
 .countdown-track {
     flex: 1;
-    height: 4px;
+    height: 10px;
+    border-radius: 999px;
     background: var(--line);
+    overflow: hidden;
 }
 
 .countdown-bar {
     width: 100%;
     height: 100%;
-    background: var(--ink);
+    border-radius: 999px;
+    background: var(--tomato);
     transition: width 0.2s linear;
 }
 
 .countdown-text {
-    min-width: 8.5rem;
+    min-width: 9.5rem;
     text-align: right;
-    font-size: 0.9rem;
+    font-family: var(--display);
+    font-size: 1.35rem;
+    font-weight: 700;
 }
 
 .countdown.over .countdown-text {
-    color: var(--graphite);
+    color: var(--pencil);
+    font-family: var(--text);
+    font-size: 1rem;
+    font-weight: 400;
 }
 
 .question {
     margin: 2rem 0 1.5rem;
-    font-family: var(--serif);
-    font-size: 1.85rem;
-    font-weight: 400;
-    line-height: 1.25;
+    font-family: var(--display);
+    font-size: 2.4rem;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
 }
 
 .answer-row {
@@ -259,82 +406,102 @@ legend {
 /* Result */
 
 .said {
-    margin: 1.75rem 0 1.25rem;
-    font-size: 1.1rem;
+    margin: 1.75rem 0 1rem;
+    font-size: 1.15rem;
 }
 
 .percent-line {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 0 0.6rem;
-    margin: 0 0 0.9rem;
+    gap: 0 0.75rem;
+    margin: 0 0 0.75rem;
 }
 
 .percent {
-    font-family: var(--serif);
-    font-size: 3rem;
+    font-family: var(--display);
+    font-size: 4.5rem;
+    font-weight: 800;
     line-height: 1;
+    letter-spacing: -0.03em;
 }
 
 .percent-words {
-    color: var(--graphite);
+    color: var(--pencil);
+    font-size: 1.1rem;
 }
+
+/* The meter: four equal zones of bars. Bar heights fall from left to right like a long tail. */
 
 .meter {
     position: relative;
-    padding-top: 0.6rem;
+    padding-top: 0.9rem;
 }
 
 .zones {
     display: flex;
-    gap: 2px;
-    height: 2.75rem;
+    gap: 8px;
+    height: 7.5rem;
 }
 
 .zone {
     flex: 1;
-    transition: background-color 0.3s;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
 }
 
-.zone:first-child {
-    border-radius: 3px 0 0 3px;
+.bar {
+    flex: 1;
+    height: var(--h);
+    border-radius: 3px 3px 0 0;
+    transform-origin: bottom;
+    transition: background-color 0.35s;
 }
 
-.zone:last-child {
-    border-radius: 0 3px 3px 0;
+.zone[data-tier="COMMON"] .bar { background: var(--common-tint); }
+.zone[data-tier="UNCOMMON"] .bar { background: var(--uncommon-tint); }
+.zone[data-tier="RARE"] .bar { background: var(--rare-tint); }
+.zone[data-tier="LEGENDARY"] .bar { background: var(--legendary-tint); }
+
+.zone.landed[data-tier="COMMON"] .bar { background: var(--common); }
+.zone.landed[data-tier="UNCOMMON"] .bar { background: var(--uncommon); }
+.zone.landed[data-tier="RARE"] .bar { background: var(--rare); }
+.zone.landed[data-tier="LEGENDARY"] .bar { background: var(--legendary); }
+
+/* Rare and Legendary: the bars of the zone rise once in a wave, left to right. */
+.zone.landed[data-tier="RARE"] .bar,
+.zone.landed[data-tier="LEGENDARY"] .bar {
+    animation: rise 0.5s var(--ease-out) both;
+    animation-delay: calc(var(--n) * 45ms);
 }
 
-.zone[data-tier="COMMON"] { background: var(--common-tint); }
-.zone[data-tier="UNCOMMON"] { background: var(--uncommon-tint); }
-.zone[data-tier="RARE"] { background: var(--rare-tint); }
-.zone[data-tier="LEGENDARY"] { background: var(--legendary-tint); }
+@keyframes rise {
+    45% { transform: scaleY(1.35); }
+}
 
-.zone.landed[data-tier="COMMON"] { background: var(--common-fill); }
-.zone.landed[data-tier="UNCOMMON"] { background: var(--uncommon-fill); }
-.zone.landed[data-tier="RARE"] { background: var(--rare-fill); }
-.zone.landed[data-tier="LEGENDARY"] { background: var(--legendary-fill); }
-
-/* The marker: an ink needle with a small head, slid into place by setting left. */
+/* The marker: an ink needle with a head, slid into place by setting left. */
 .marker {
     position: absolute;
     top: 0;
-    bottom: -0.35rem;
+    bottom: -0.4rem;
     left: 0;
     width: 3px;
     margin-left: -1.5px;
+    border-radius: 2px;
     background: var(--ink);
-    transition: left 1.2s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: left 1.2s var(--ease-out);
 }
 
 .marker::before {
     content: "";
     position: absolute;
-    top: -2px;
-    left: -5px;
-    border-left: 6.5px solid transparent;
-    border-right: 6.5px solid transparent;
-    border-top: 8px solid var(--ink);
+    top: -3px;
+    left: -6px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--ink);
 }
 
 .marker.no-slide {
@@ -343,8 +510,8 @@ legend {
 
 .zone-labels {
     display: flex;
-    gap: 2px;
-    margin: 0.6rem 0 0;
+    gap: 8px;
+    margin: 0.75rem 0 0;
     padding: 0;
     list-style: none;
 }
@@ -353,44 +520,123 @@ legend {
     flex: 1;
     display: flex;
     flex-direction: column;
-    font-size: 0.85rem;
     line-height: 1.3;
 }
 
 .zone-name {
-    color: var(--graphite);
+    color: var(--pencil);
+    font-size: 0.95rem;
 }
 
 .zone-range {
-    color: var(--graphite);
+    color: var(--pencil);
     font-size: 0.8rem;
 }
 
 .zone-labels li.landed .zone-name {
-    font-weight: 700;
+    font-weight: 800;
+}
+
+.zone-labels li.landed[data-tier="COMMON"] .zone-name { color: var(--common-text); }
+.zone-labels li.landed[data-tier="UNCOMMON"] .zone-name { color: var(--uncommon-text); }
+.zone-labels li.landed[data-tier="RARE"] .zone-name { color: var(--rare-text); }
+.zone-labels li.landed[data-tier="LEGENDARY"] .zone-name { color: var(--legendary-text); }
+
+/* The tier badge: the tier name in its fill color. It pops in when the marker lands. */
+
+.tier-row {
+    position: relative;
+    display: inline-block;
+    min-height: 3.1rem;
+    margin: 1.6rem 0 0.25rem;
 }
 
 .tier {
-    min-height: 2.25rem;
-    margin: 1.5rem 0 0.25rem;
-    font-size: 1.6rem;
-    font-weight: 600;
-    line-height: 1.3;
+    position: relative;
+    z-index: 1; /* Above the rays, so they come out from behind the badge. */
+    margin: 0;
+    padding: 0.2rem 1.1rem 0.3rem;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    font-family: var(--display);
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1.2;
     opacity: 0;
-    transition: opacity 0.3s;
 }
 
 .tier.shown {
-    opacity: 1;
+    animation: pop 0.4s var(--ease-out) both;
 }
+
+.tier.tier-LEGENDARY.shown {
+    animation: pop-big 0.6s var(--ease-out) both;
+}
+
+@keyframes pop {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pop-big {
+    0% { opacity: 0; transform: scale(0.6); }
+    60% { opacity: 1; transform: scale(1.08); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+.tier.tier-COMMON { background: var(--common); }
+.tier.tier-UNCOMMON { background: var(--uncommon); }
+.tier.tier-RARE { background: var(--rare); }
+.tier.tier-LEGENDARY { background: var(--legendary); }
+.tier.tier-NONE { border-color: var(--ink); background: transparent; }
+
+/* Legendary only: eight short gold rays burst out from behind the badge, then fade. */
+.rays {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    pointer-events: none;
+}
+
+.rays span {
+    position: absolute;
+    top: -3px;
+    left: -1.2rem;
+    width: 2.4rem;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--legendary);
+    opacity: 0;
+}
+
+.rays span:nth-child(1) { --angle: 0deg; }
+.rays span:nth-child(2) { --angle: 45deg; }
+.rays span:nth-child(3) { --angle: 90deg; }
+.rays span:nth-child(4) { --angle: 135deg; }
+.rays span:nth-child(5) { --angle: 180deg; }
+.rays span:nth-child(6) { --angle: 225deg; }
+.rays span:nth-child(7) { --angle: 270deg; }
+.rays span:nth-child(8) { --angle: 315deg; }
+
+.tier-row.legendary .rays span {
+    animation: burst 0.8s var(--ease-out) 0.1s both;
+}
+
+@keyframes burst {
+    0% { opacity: 0; transform: rotate(var(--angle)) translateX(2rem) scaleX(0.3); }
+    30% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(var(--angle)) translateX(6.5rem) scaleX(1); }
+}
+
+/* Points: base points, one chip per bonus, and the answer total. */
 
 .points {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem 0.6rem;
-    min-height: 1.9rem;
-    margin: 0.5rem 0 0;
+    min-height: 2rem;
+    margin: 0.75rem 0 0;
     opacity: 0;
     transition: opacity 0.3s;
 }
@@ -400,37 +646,55 @@ legend {
 }
 
 .points .base {
-    color: var(--graphite);
+    color: var(--pencil);
 }
 
 .chip {
-    padding: 0.05rem 0.6rem;
-    border: 1px solid var(--ink);
+    padding: 0.1rem 0.7rem;
     border-radius: 999px;
-    font-size: 0.9rem;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 700;
 }
 
 .points .answer-total {
-    font-weight: 700;
+    font-size: 1.25rem;
+    font-weight: 800;
 }
 
 .invalid-note {
     margin: 0.25rem 0 0;
-    color: var(--graphite);
+    color: var(--pencil);
 }
 
-/* Tier text colors, used on the result and in the end table */
+/* Tier text colors and pills, used in the end table and the rarest answer line */
 
-.tier-COMMON { color: var(--common); }
-.tier-UNCOMMON { color: var(--uncommon); }
-.tier-RARE { color: var(--rare); }
-.tier-LEGENDARY { color: var(--legendary); }
+.tier-COMMON { color: var(--common-text); }
+.tier-UNCOMMON { color: var(--uncommon-text); }
+.tier-RARE { color: var(--rare-text); }
+.tier-LEGENDARY { color: var(--legendary-text); }
 .tier-NONE { color: var(--ink); }
 
-.zone-labels li.landed[data-tier="COMMON"] .zone-name { color: var(--common); }
-.zone-labels li.landed[data-tier="UNCOMMON"] .zone-name { color: var(--uncommon); }
-.zone-labels li.landed[data-tier="RARE"] .zone-name { color: var(--rare); }
-.zone-labels li.landed[data-tier="LEGENDARY"] .zone-name { color: var(--legendary); }
+/* The badge and pills sit on their fill color, so their text is always ink. */
+.tier[class*="tier-"],
+.pill[class*="tier-"] {
+    color: var(--ink);
+}
+
+.pill {
+    display: inline-block;
+    padding: 0 0.6rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pill.tier-COMMON { background: var(--common); }
+.pill.tier-UNCOMMON { background: var(--uncommon); }
+.pill.tier-RARE { background: var(--rare); }
+.pill.tier-LEGENDARY { background: var(--legendary); }
 
 /* End */
 
@@ -439,24 +703,65 @@ legend {
     align-items: baseline;
     gap: 0.75rem;
     margin: 0;
-    color: var(--graphite);
+    color: var(--pencil);
+    font-size: 1.2rem;
 }
 
 .final-number {
-    font-family: var(--serif);
-    font-size: 4.5rem;
-    line-height: 1;
+    font-family: var(--display);
+    font-size: 6rem;
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
     color: var(--ink);
 }
 
 .end-game {
-    margin: 0.4rem 0 0;
-    color: var(--graphite);
+    margin: 0.5rem 0 0;
+    color: var(--pencil);
 }
+
+/* One block per answer, in its tier color, so the whole game reads at a glance. */
+.game-strip {
+    display: flex;
+    gap: 6px;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.game-strip li {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 4rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.game-strip .strip-number {
+    font-weight: 400;
+}
+
+.game-strip li.tier-COMMON { background: var(--common); }
+.game-strip li.tier-UNCOMMON { background: var(--uncommon); }
+.game-strip li.tier-RARE { background: var(--rare); }
+.game-strip li.tier-LEGENDARY { background: var(--legendary); }
+.game-strip li.tier-NONE { border: 2px solid var(--line-strong); color: var(--pencil); }
 
 .rarest {
     margin: 1.25rem 0 1.5rem;
-    font-size: 1.1rem;
+    font-size: 1.15rem;
+}
+
+.rarest .pill {
+    margin-left: 0.4rem;
+    vertical-align: 0.1rem;
 }
 
 table {
@@ -467,14 +772,15 @@ table {
 
 th,
 td {
-    padding: 0.5rem 0.75rem 0.5rem 0;
+    padding: 0.55rem 0.75rem 0.55rem 0;
     border-bottom: 1px solid var(--line);
     text-align: left;
     vertical-align: top;
 }
 
 th {
-    font-weight: 600;
+    font-weight: 700;
+    border-bottom: 2px solid var(--ink);
 }
 
 th.num,
@@ -483,8 +789,16 @@ td.num {
     text-align: right;
 }
 
+td.num {
+    font-weight: 700;
+}
+
+td.tier-name {
+    font-weight: 700;
+}
+
 td.not-valid {
-    color: var(--graphite);
+    color: var(--pencil);
 }
 
 /* Footer */
@@ -493,15 +807,23 @@ footer {
     margin-top: 3rem;
     padding: 1rem 0 1.5rem;
     border-top: 1px solid var(--line);
-    color: var(--graphite);
+    color: var(--pencil);
     font-size: 0.85rem;
 }
 
 /* Phone width */
 
-@media (max-width: 32rem) {
+@media (max-width: 34rem) {
     h1 {
-        margin-bottom: 1.25rem;
+        font-size: 2.1rem;
+    }
+
+    .categories {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .modes {
+        grid-template-columns: 1fr;
     }
 
     /* The game name gets its own line. Question and score share the line below. */
@@ -509,24 +831,54 @@ footer {
         flex-basis: 100%;
     }
 
+    .countdown-text {
+        min-width: 0;
+    }
+
     .question {
-        font-size: 1.5rem;
+        font-size: 1.75rem;
+    }
+
+    .answer-row {
+        flex-direction: column;
     }
 
     .percent {
-        font-size: 2.5rem;
+        font-size: 3.4rem;
+    }
+
+    .zones {
+        height: 5.5rem;
+        gap: 5px;
+    }
+
+    .zone {
+        gap: 2px;
+    }
+
+    .zone-labels {
+        gap: 5px;
     }
 
     .zone-range {
         display: none;
     }
 
-    .zone-labels li {
+    .zone-name {
         font-size: 0.75rem;
     }
 
+    .tier {
+        font-size: 1.6rem;
+    }
+
     .final-number {
-        font-size: 3.5rem;
+        font-size: 4.5rem;
+    }
+
+    .game-strip li {
+        padding: 0.35rem;
+        font-size: 0.75rem;
     }
 
     table {
@@ -534,11 +886,21 @@ footer {
     }
 }
 
-/* Reduced motion: no slide, no fades. The result shows at once. */
+/* Reduced motion: no slide, no wave, no rays, no pop. The result shows at once. */
 
 @media (prefers-reduced-motion: reduce) {
     *,
-    *::before {
+    *::before,
+    *::after {
         transition: none !important;
+        animation: none !important;
+    }
+
+    .tier.shown {
+        opacity: 1;
+    }
+
+    .rays {
+        display: none;
     }
 }

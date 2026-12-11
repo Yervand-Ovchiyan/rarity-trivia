@@ -196,20 +196,25 @@ When the game ends, `state` is `FINISHED` and `nextQuestion` is null. Unknown ga
 
 ## 11. Page
 
-One static page at `/`. Plain HTML, CSS, and JavaScript with `fetch`. No frontend framework, no build step, no images, and no outside fonts.
+One static page at `/`. Plain HTML, CSS, and JavaScript with `fetch`. No frontend framework, no build step, and no images. The two fonts are files in `static/fonts/`, so the page makes no outside calls.
 
-* Setup view: a short intro line, category radio buttons, mode radio buttons with each mode's rule next to its name, and a Start game button.
+* Masthead on every view: "How Rare?" in large heavy type, with a small mark of four bars in the tier colors, stepping down from Common to Legendary.
+* Setup view: a short intro line, then the categories and the modes as tiles. Each mode tile shows the mode's rule under its name. The chosen tile is filled with ink. The real radio buttons stay inside the tiles, so the arrow keys and screen readers still work. Then a Start game button.
 * Status line: during a game, one line under the title shows "Geography, Combo mode", "Question 2 of 5", and "Score 240". On a phone the game name gets its own line.
-* Question view: the question in large serif text, the answer box, and Submit. In Speed and Combo, a thin bar and "8 s left" count down from 10 seconds. At zero it says "No speed bonus now". The countdown is only a display. The server clock decides the bonus.
-* Result view: "You said ..." and, when the matched answer differs from what was typed, "Counts as ...". Then the rarity meter: four equal zones, Common on the left to Legendary on the right. A marker slides to the answer's spot over 1.2 seconds while the percent counts up from 0. The spot inside a zone follows the percent, so 1.1% sits near the right edge of Rare. When the marker stops, the zone fills with a stronger color, its label turns bold, the tier name appears, and then the points: base points, one chip per bonus ("+50 Streak", "+20 Speed"), and the answer total. The status line score also updates then, so it does not give the tier away early. An answer that is not on the list shows no meter, the text "Not a valid answer", a short note, and "0 points".
-* End view: the total score in large serif text, the category and mode, the rarest answer of the game with its percent, and a table of all 5 answers with the tier names in their colors. Play again button.
-* Keyboard: the answer box has focus when a question shows. The Next button has focus on the result, so Enter moves on.
-* Reduced motion: when the system asks for reduced motion, the marker, the percent, and the tier show at once with no animation.
+* Question view: the question in large type, the answer box, and Submit. In Speed and Combo, a thick tomato bar and "8 s left" count down from 10 seconds. At zero it says "No speed bonus now". The countdown is only a display. The server clock decides the bonus.
+* Result view: "You said ..." and, when the matched answer differs from what was typed, "Counts as ...". Then the rarity meter: four equal zones, Common on the left to Legendary on the right. Each zone has 8 bars, and the bar heights fall from left to right like the long tail of answers. The bars start as pale tints. A marker slides to the answer's spot over 1.2 seconds while the percent counts up from 0. The spot inside a zone follows the percent, so 1.1% sits near the right edge of Rare. When the marker stops, the zone's bars fill with the tier color, its label turns bold, and the tier name appears as a badge in the tier color. Then the points: base points, one filled chip per bonus ("+50 Streak", "+20 Speed"), and the answer total. The status line score also updates then and does a short bump, so it does not give the tier away early.
+* The reward grows with the tier. Common and Uncommon only fill. Rare bars also rise once in a wave. Legendary gets the gold wave, a bigger badge pop, and short gold rays that burst out from behind the badge.
+* An answer that is not on the list shows no meter, an outlined "Not a valid answer" badge, a short note, and "0 points".
+* Screen readers: a hidden live region reads out the tier, the percent, and the points once the marker stops.
+* End view: the total score in very large type, the category and mode, and a strip of five blocks, one per answer, in its tier color. Then the rarest answer of the game with its percent and a tier pill, and a table of all 5 answers with the tier names in their colors. Play again button.
+* Errors from the server show in a box with a tomato border at the top of the page.
+* Keyboard: the answer box has focus when a question shows. The Next button has focus on the result, so Enter moves on. Every control shows a tomato focus ring.
+* Reduced motion: when the system asks for reduced motion, the marker, the percent, the fill, and the badge show at once. There is no wave, no pop, and no rays.
 * Footer on every view: the seed data notice from section 5.
 
-Colors: a pale gray green background (#f1f3ef), dark slate text (#1e2b33), and gray for secondary text. Tier text colors are Common gray (#5e676c), Uncommon green (#2b7148), Rare blue (#285c9e), and Legendary ochre (#94650a). Each has at least 4.5 to 1 contrast on the background. The meter zones use light tints of the same four colors, and the landed zone uses a stronger fill.
+Colors: a light cool gray background (#f5f6f8), near black ink (#15171c) for text, and gray (#555b69) for secondary text. Buttons, the countdown, and focus rings are tomato (#d13b22) with white text. Each tier has a fill color for the meter, badges, pills, and the end strip, with ink text on top: Common gray (#c3c8d1), Uncommon green (#3cc47a), Rare blue (#4c8dff), and Legendary gold (#ffc53d). Each tier also has a darker text color for tier names on the background: Common #5d6371, Uncommon #18794a, Rare #1f5fc9, and Legendary #8c5a00. Every text color has at least 4.5 to 1 contrast. Gold is only used for Legendary, so it stays special.
 
-Fonts: Palatino Linotype (with Palatino and Book Antiqua as fallbacks) for the title, the question, and the big numbers. Segoe UI (falling back to the system font) for everything else. Both come with Windows, so the page makes no outside calls.
+Fonts: Bricolage Grotesque for the title, the question, the big numbers, and the tier badge. Atkinson Hyperlegible Next for everything else, because it is built to be easy to read. Atkinson draws zero with a slash, so the page takes the digits 0 to 9 from Bricolage. Both are open license (SIL OFL 1.1) and ship in `static/fonts/` next to their license files. The page looks the same on Windows, Mac, and Linux.
 
 Screenshots of each view are in `docs/screenshots/`.
 

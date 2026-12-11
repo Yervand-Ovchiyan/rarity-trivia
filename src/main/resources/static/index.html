@@ -4,12 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>How Rare?</title>
+    <link rel="preload" href="fonts/BricolageGrotesque.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="page">
     <header class="masthead">
         <h1>How Rare?</h1>
+        <!-- The brand mark: the four tier colors, from Common to Legendary. -->
+        <span class="mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
     </header>
 
     <main>
@@ -19,7 +22,7 @@
         <div id="status" class="status" hidden>
             <span id="status-game"></span>
             <span id="status-question"></span>
-            <span id="status-score"></span>
+            <span id="status-score" class="status-score"></span>
         </div>
 
         <!-- Setup: pick a category and a mode -->
@@ -61,6 +64,7 @@
                     <span id="percent" class="percent">0.0%</span>
                     <span id="percent-words" class="percent-words">of players gave this answer</span>
                 </p>
+                <!-- The bars inside each zone are added by app.js. They fall from left to right like the long tail of answers. -->
                 <div id="meter" class="meter" role="img">
                     <div class="zones">
                         <div class="zone" data-tier="COMMON"></div>
@@ -78,10 +82,16 @@
                 </ol>
             </div>
 
-            <p id="tier" class="tier"></p>
+            <div id="tier-row" class="tier-row">
+                <p id="tier" class="tier"></p>
+                <!-- Short gold rays that burst around the badge on a Legendary answer -->
+                <span class="rays" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            </div>
             <p id="invalid-note" class="invalid-note" hidden>That is not on the list for this question, so it scores 0 points.</p>
             <p id="points" class="points"></p>
             <p id="timer-note" class="note" hidden>The 10 seconds for the next question have already started.</p>
+            <!-- Screen readers hear the tier and points once the reveal lands. -->
+            <p id="announce" class="visually-hidden" aria-live="polite"></p>
             <button id="next-button" class="primary" type="button">Next question</button>
         </section>
 
@@ -89,6 +99,7 @@
         <section id="end-view" hidden>
             <p class="final"><span id="final-score" class="final-number">0</span> points</p>
             <p id="end-game" class="end-game"></p>
+            <ol id="game-strip" class="game-strip" aria-label="Tier of each answer"></ol>
             <p id="rarest" class="rarest"></p>
             <table>
                 <thead>
